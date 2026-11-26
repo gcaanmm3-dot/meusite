@@ -1,0 +1,20 @@
+{
+  "name": "Recicla Villa - App Fácil",
+  "short_name": "Recicla Villa",
+  "description": "Aplicativo simplificado de operação de pátio da Associação Recicla Villa",
+  "start_url": "./recicla_villa_app_facil.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F6F8",
+  "theme_color": "#3B93D4",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

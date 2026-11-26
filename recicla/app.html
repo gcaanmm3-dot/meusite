@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3B93D4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Recicla Villa — App Fácil</title>
+
+  <!-- Manifesto PWA -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Supabase JS v2 via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    /* =========================================================================
+       1. VARIÁVEIS DE CORES (WHITE-LABEL RECICLA VILLA) E RESET
+       ========================================================================= */
+    :root {
+      --primary: #3B93D4;      /* Azul Recicla Villa */
+      --green: #1A7542;        /* Verde Recicla */
+      --green-dark: #11522D;
+      --indigo: #2D2A6E;       /* Índigo Profundo */
+      --yellow: #D4B500;       /* Amarelo Ouro */
+      --yellow-bright: #EBD015;
+      --red: #E3262E;          /* Vermelho Ação */
+      --bg: #F4F6F8;           /* Fundo Claro */
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #CBD5E1;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #DDE5EE;
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      user-select: none;
+    }
+
+    /* =========================================================================
+       2. SHELL PRINCIPAL (MOBILE-FIRST / MOLDURA NO DESKTOP)
+       ========================================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 540px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    @media (min-width: 640px) {
+      body { padding: 14px 0; }
+      .app-shell {
+        min-height: calc(100vh - 28px);
+        border-radius: 28px;
+        border: 8px solid #1E293B;
+        box-shadow: 0 25px 55px rgba(15, 23, 42, 0.32);
+        overflow: hidden;
+      }
+    }
+
+    /* =========================================================================
+       3. CABEÇALHO FIXO (HOME E TELAS INTERNAS COM BOTÃO GIGANTE VOLTAR)
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    }
+
+    .header-home {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-home-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 0.92rem;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 8px 12px;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .btn-install {
+      background: var(--yellow-bright);
+      color: var(--indigo);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .header-inner {
+      background-color: var(--indigo);
+      color: #FFFFFF;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-voltar {
+      background: #FFFFFF;
+      color: var(--indigo);
+      padding: 14px 22px;
+      border-radius: 18px;
+      font-size: 1.25rem;
+      font-weight: 900;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-step-info {
+      text-align: right;
+      min-width: 0;
+    }
+
+    .step-badge {
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: var(--yellow-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .step-assoc {
+      font-size: 0.9rem;
+      font-weight: 700;
+      opacity: 0.9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    /* =========================================================================
+       4. CONTEÚDO PRINCIPAL E BOTÕES GIGANTES
+       ========================================================================= */
+    .app-content {
+      flex: 1;
+      padding: 18px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .btn-touch {
+      transition: transform 0.09s ease, filter 0.12s ease;
+    }
+
+    .btn-touch:active {
+      transform: scale(0.96);
+      filter: brightness(0.94);
+    }
+
+    .page-heading {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--indigo);
+      line-height: 1.2;
+    }
+
+    .page-sub {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Menu Inicial: 4 Botões Gigantes */
+    .home-btn {
+      width: 100%;
+      text-align: left;
+      padding: 22px 20px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.15);
+      border-bottom: 7px solid rgba(0, 0, 0, 0.22);
+    }
+
+    .home-btn-ico {
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.6rem;
+      flex-shrink: 0;
+    }
+
+    .home-btn-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .home-btn-desc {
+      font-size: 1rem;
+      font-weight: 700;
+      opacity: 0.92;
+      margin-top: 4px;
+    }
+
+    /* Cards de Lista (Colaboradores, Recibos, etc.) */
+    .big-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .colab-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .colab-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      color: #FFFFFF;
+      font-size: 1.3rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .colab-name {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .colab-role {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 16px 18px;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      background: #FFFFFF;
+      font-size: 1.15rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Grade 2x2 de Materiais / EPIs */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .mat-tile {
+      padding: 18px 12px;
+      border-radius: 26px;
+      min-height: 165px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+      border-bottom: 7px solid rgba(0, 0, 0, 0.22);
+    }
+
+    .mat-emoji {
+      font-size: 3rem;
+      line-height: 1;
+    }
+
+    .mat-name {
+      font-size: 1.2rem;
+      font-weight: 900;
+      line-height: 1.18;
+      margin-top: 8px;
+    }
+
+    .mat-price {
+      margin-top: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      font-weight: 900;
+    }
+
+    /* Teclado Numérico Gigante */
+    .visor-box {
+      background: #FFFFFF;
+      border: 4px solid var(--primary);
+      border-radius: 24px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .visor-peso {
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--indigo);
+      line-height: 1.1;
+      margin: 4px 0;
+    }
+
+    .visor-valor {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--green);
+    }
+
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .num-key {
+      padding: 18px 8px;
+      border-radius: 20px;
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--text);
+      box-shadow: 0 4px 0 #CBD5E1;
+    }
+
+    .num-key.key-del {
+      background: #FEE2E2;
+      color: #B91C1C;
+      border-color: #FCA5A5;
+      box-shadow: 0 4px 0 #FCA5A5;
+    }
+
+    .num-key.key-comma {
+      background: #FEF9C3;
+      color: #854D0E;
+      border-color: #FDE047;
+      box-shadow: 0 4px 0 #FDE047;
+    }
+
+    /* Botões de Ação Principais */
+    .btn-action {
+      width: 100%;
+      padding: 20px 18px;
+      border-radius: 24px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      text-align: center;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
+      border-bottom: 6px solid rgba(0, 0, 0, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-green { background: var(--green); }
+    .btn-blue { background: var(--primary); }
+    .btn-indigo { background: var(--indigo); }
+    .btn-gray {
+      background: #E2E8F0;
+      color: var(--text);
+      border-bottom-color: #94A3B8;
+    }
+
+    /* Horas Rápidas */
+    .horas-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-hora {
+      padding: 14px 6px;
+      border-radius: 16px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      text-align: center;
+      border: 2px solid transparent;
+    }
+
+    /* Checkbox Gigante de Mensalidade */
+    .mens-box {
+      padding: 16px;
+      border-radius: 20px;
+      background: #FEFCE8;
+      border: 3px solid #EAB308;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .mens-checkbox {
+      width: 34px;
+      height: 34px;
+      accent-color: var(--green);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    /* Canvas de Assinatura */
+    .sig-wrap {
+      border: 4px dashed #94A3B8;
+      border-radius: 20px;
+      background: #FFFFFF;
+      overflow: hidden;
+    }
+
+    .sig-canvas {
+      width: 100%;
+      height: 190px;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+    }
+
+    /* =========================================================================
+       5. OVERLAYS (TELA CHEIA SUCESSO 1,8s, AVISO E LOADING)
+       ========================================================================= */
+    .overlay-full {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .overlay-full.open {
+      display: flex;
+    }
+
+    .overlay-success {
+      background: var(--green);
+      color: #FFFFFF;
+    }
+
+    .overlay-modal {
+      background: rgba(15, 23, 42, 0.78);
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 26px 22px;
+      width: 100%;
+      max-width: 390px;
+      border: 4px solid var(--yellow-bright);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .loading-pill {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: var(--indigo);
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      display: none;
+    }
+
+    .loading-pill.open {
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #reciboPrintArea, #reciboPrintArea * { visibility: visible; }
+      #reciboPrintArea {
+        position: fixed;
+        inset: 0;
+        background: #FFFFFF;
+        padding: 20px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== SHELL DO APP FÁCIL ==================== -->
+  <div class="app-shell">
+    <!-- Cabeçalho dinâmico (Home ou Botão Gigante VOLTAR) -->
+    <header id="appHeader" class="app-header"></header>
+
+    <!-- Conteúdo Principal -->
+    <main id="appContent" class="app-content"></main>
+  </div>
+
+  <!-- ==================== TELA CHEIA DE SUCESSO (1,8 SEGUNDO) ==================== -->
+  <div id="successOverlay" class="overlay-full overlay-success">
+    <div style="max-width: 360px;">
+      <div style="font-size: 5.5rem; line-height: 1; margin-bottom: 14px;">✅</div>
+      <h2 id="successTitle" style="font-size: 2rem; font-weight: 900; text-transform: uppercase;">SALVO COM SUCESSO!</h2>
+      <p id="successSub" style="font-size: 1.25rem; font-weight: 700; color: #DCFCE7; margin-top: 10px;"></p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE AVISO / HORAS PERSONALIZADAS ==================== -->
+  <div id="customOverlay" class="overlay-full overlay-modal">
+    <div class="modal-card">
+      <div id="modalEmoji" style="font-size: 3.4rem; line-height: 1;">⚠️</div>
+      <h3 id="modalTitle" style="font-size: 1.5rem; font-weight: 900; color: var(--indigo);">Atenção</h3>
+      <div id="modalBody" style="font-size: 1.15rem; font-weight: 700; color: var(--muted);"></div>
+      <div id="modalActions" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    </div>
+  </div>
+
+  <!-- Indicador de Carregamento -->
+  <div id="loadingPill" class="loading-pill">⏳ Salvando no banco...</div>
+
+  <!-- ==================== JAVASCRIPT COMPLETO (SUPABASE + REALTIME + PWA) ==================== -->
+  <script>
+    /* =========================================================================
+       1. CONFIGURAÇÃO DO SUPABASE E CONSTANTES
+       ========================================================================= */
+    const SUPABASE_URL = 'https://udedwppsimifljvzqtal.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_uXOePHmtU4bnIwp3gu68Mg_lTvr7TmJ';
+    const ASSOCIACAO_ID = '00000000-0000-0000-0000-000000000001';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    /* =========================================================================
+       2. ESTADO EM MEMÓRIA (ALIMENTADO PELO SUPABASE EM TEMPO REAL)
+       ========================================================================= */
+    const db = {
+      associacao: {
+        id: ASSOCIACAO_ID,
+        nome: 'Recicla Villa',
+        slogan: 'Reciclar para transformar',
+        cor_primaria: '#3B93D4',
+        valor_mensalidade: 20.00
+      },
+      colaboradores: [],
+      materiais: [],
+      coletas: [],
+      horas_trabalhadas: [],
+      vendas_triagem: [],
+      recibos: [],
+      mensalidades: [],
+      epis: [],
+      entregas_epi: []
+    };
+
+    const app = {
+      conectado: false,
+      erroBanco: '',
+      tela: 'home', // home | pesar_colab | pesar_mat | pesar_peso | saldo_lista | saldo_pagar | saldo_recibo | horas | epi_colab | epi_item | epi_assinar
+      busca: '',
+      colabId: null,
+      matId: null,
+      pesoTexto: '0',
+      descontarMensalidade: true,
+      reciboAtual: null,
+      epiId: null,
+      sigDirty: false,
+      deferredPrompt: null
+    };
+
+    /* =========================================================================
+       3. PWA: SERVICE WORKER E BOTÃO INSTALAR APP
+       ========================================================================= */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch((err) => {
+          console.warn('Service Worker não registrado neste ambiente:', err);
+        });
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      app.deferredPrompt = e;
+      if (app.tela === 'home') renderHeader();
+    });
+
+    async function instalarPWA() {
+      if (!app.deferredPrompt) return;
+      app.deferredPrompt.prompt();
+      await app.deferredPrompt.userChoice;
+      app.deferredPrompt = null;
+      renderHeader();
+    }
+
+    /* =========================================================================
+       4. UTILITÁRIOS DE FORMATAÇÃO E CORES DA RECICLAGEM
+       ========================================================================= */
+    function hojeISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function mesAtualISO() {
+      return new Date().toISOString().slice(0, 7);
+    }
+
+    function dataBR(iso) {
+      if (!iso) return '-';
+      const p = String(iso).split('T')[0].split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function moeda(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function kgFmt(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kg';
+    }
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function iniciais(nome) {
+      const p = String(nome || '?').trim().split(/\s+/);
+      return p.length === 1 ? p[0].slice(0, 2).toUpperCase() : (p[0][0] + p[p.length - 1][0]).toUpperCase();
+    }
+
+    const CORES_AVATAR = ['#3B93D4', '#1A7542', '#2D2A6E', '#D97706', '#DC2626', '#0D9488'];
+    function corAvatar(i) { return CORES_AVATAR[i % CORES_AVATAR.length]; }
+
+    // Cores universais da reciclagem
+    function estiloMaterial(mat) {
+      const t = `${mat?.nome || ''} ${mat?.categoria || ''}`.toLowerCase();
+      if (t.includes('papel')) {
+        return { bg: '#2563EB', text: '#FFFFFF', emoji: '📦', pill: 'rgba(255,255,255,0.22)' };
+      }
+      if (t.includes('pet') || t.includes('plást') || t.includes('plast') || t.includes('pebd') || t.includes('filme')) {
+        return { bg: '#DC2626', text: '#FFFFFF', emoji: '🧴', pill: 'rgba(255,255,255,0.22)' };
+      }
+      if (t.includes('cobre')) {
+        return { bg: '#EAB308', text: '#0F172A', emoji: '⚡', pill: 'rgba(15,23,42,0.14)' };
+      }
+      if (t.includes('latin') || t.includes('alum') || t.includes('metal')) {
+        return { bg: '#EAB308', text: '#0F172A', emoji: '🥫', pill: 'rgba(15,23,42,0.14)' };
+      }
+      if (t.includes('vidro')) {
+        return { bg: '#16A34A', text: '#FFFFFF', emoji: '🍾', pill: 'rgba(255,255,255,0.22)' };
+      }
+      return { bg: '#475569', text: '#FFFFFF', emoji: '⚙️', pill: 'rgba(255,255,255,0.22)' };
+    }
+
+    function estiloEpi(epi) {
+      const n = String(epi?.nome || '').toLowerCase();
+      if (n.includes('luva')) return { bg: '#2563EB', text: '#FFFFFF', emoji: '🧤' };
+      if (n.includes('bota') || n.includes('calçado')) return { bg: '#92400E', text: '#FFFFFF', emoji: '🥾' };
+      if (n.includes('óculos') || n.includes('oculos')) return { bg: '#0D9488', text: '#FFFFFF', emoji: '🥽' };
+      if (n.includes('máscara') || n.includes('mascara') || n.includes('pff')) return { bg: '#1A7542', text: '#FFFFFF', emoji: '😷' };
+      if (n.includes('auricular') || n.includes('protetor')) return { bg: '#D97706', text: '#FFFFFF', emoji: '🎧' };
+      return { bg: '#2D2A6E', text: '#FFFFFF', emoji: '🦺' };
+    }
+
+    function setLoading(ativo, texto = '⏳ Salvando no banco...') {
+      const el = document.getElementById('loadingPill');
+      el.textContent = texto;
+      el.classList.toggle('open', ativo);
+    }
+
+    function mostrarSucesso(titulo, sub, callback) {
+      const ov = document.getElementById('successOverlay');
+      document.getElementById('successTitle').textContent = titulo || 'SALVO COM SUCESSO!';
+      document.getElementById('successSub').textContent = sub || '';
+      ov.classList.add('open');
+      setTimeout(() => {
+        ov.classList.remove('open');
+        if (typeof callback === 'function') callback();
+      }, 1800);
+    }
+
+    function abrirModalAviso(titulo, bodyHtml, actionsHtml, emoji = '⚠️') {
+      document.getElementById('modalEmoji').textContent = emoji;
+      document.getElementById('modalTitle').textContent = titulo;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalActions').innerHTML = actionsHtml || `
+        <button onclick="fecharModal()" class="btn-touch btn-action btn-blue" style="padding:16px;">ENTENDI</button>
+      `;
+      document.getElementById('customOverlay').classList.add('open');
+    }
+
+    function fecharModal() {
+      document.getElementById('customOverlay').classList.remove('open');
+    }
+
+    /* =========================================================================
+       5. CARREGAMENTO E REALTIME SUPABASE
+       ========================================================================= */
+    async function carregarTudoDoSupabase(silencioso = false) {
+      if (!silencioso) setLoading(true, '⏳ Carregando dados...');
+      try {
+        const [
+          resAssoc,
+          resColabs,
+          resMats,
+          resColetas,
+          resHoras,
+          resVendas,
+          resRecibos,
+          resMens,
+          resEpis,
+          resEntregas
+        ] = await Promise.all([
+          supabaseClient.from('associacoes').select('*').eq('id', ASSOCIACAO_ID).maybeSingle(),
+          supabaseClient.from('colaboradores').select('*').eq('associacao_id', ASSOCIACAO_ID).order('nome'),
+          supabaseClient.from('materiais').select('*').eq('associacao_id', ASSOCIACAO_ID).order('nome'),
+          supabaseClient.from('coletas').select('*').eq('associacao_id', ASSOCIACAO_ID).order('data', { ascending: false }),
+          supabaseClient.from('horas_trabalhadas').select('*').eq('associacao_id', ASSOCIACAO_ID).order('data', { ascending: false }),
+          supabaseClient.from('vendas_triagem').select('*').eq('associacao_id', ASSOCIACAO_ID).order('data', { ascending: false }),
+          supabaseClient.from('recibos').select('*').eq('associacao_id', ASSOCIACAO_ID).order('created_at', { ascending: false }),
+          supabaseClient.from('mensalidades').select('*').eq('associacao_id', ASSOCIACAO_ID),
+          supabaseClient.from('epis').select('*').eq('associacao_id', ASSOCIACAO_ID).order('nome'),
+          supabaseClient.from('entregas_epi').select('*').eq('associacao_id', ASSOCIACAO_ID).order('data_entrega', { ascending: false })
+        ]);
+
+        // Verifica se houve erro crítico de conexão
+        const primeiroErro = [resColabs.error, resMats.error, resColetas.error].find(Boolean);
+        if (primeiroErro) throw primeiroErro;
+
+        if (resAssoc.data) {
+          db.associacao = {
+            ...db.associacao,
+            ...resAssoc.data,
+            nome: resAssoc.data.nome || 'Recicla Villa',
+            valor_mensalidade: Number(resAssoc.data.valor_mensalidade ?? 20)
+          };
+          if (db.associacao.cor_primaria) {
+            document.documentElement.style.setProperty('--primary', db.associacao.cor_primaria);
+          }
+        }
+
+        db.colaboradores = resColabs.data || [];
+        db.materiais = resMats.data || [];
+        db.coletas = resColetas.data || [];
+        db.horas_trabalhadas = resHoras.data || [];
+        db.vendas_triagem = resVendas.data || [];
+        db.recibos = resRecibos.data || [];
+        db.mensalidades = resMens.data || [];
+        db.epis = resEpis.data || [];
+        db.entregas_epi = resEntregas.data || [];
+
+        app.conectado = true;
+        app.erroBanco = '';
+      } catch (err) {
+        console.error('Erro ao conectar no Supabase:', err);
+        app.conectado = false;
+        app.erroBanco = err?.message || 'Sem conexão com o banco';
+      } finally {
+        if (!silencioso) setLoading(false);
+        renderizar();
+      }
+    }
+
+    // Assinatura Realtime nas 7 tabelas solicitadas
+    function iniciarRealtimeSupabase() {
+      const tabelas = [
+        'colaboradores',
+        'materiais',
+        'coletas',
+        'horas_trabalhadas',
+        'vendas_triagem',
+        'recibos',
+        'epis'
+      ];
+
+      let canal = supabaseClient.channel('recicla-villa-realtime');
+      tabelas.forEach((tabela) => {
+        canal = canal.on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: tabela },
+          () => {
+            carregarTudoDoSupabase(true);
+          }
+        );
+      });
+      canal.subscribe();
+    }
+
+    /* =========================================================================
+       6. REGRAS DE CÁLCULO (SALDO, RATEIO E MENSALIDADE)
+       ========================================================================= */
+    function getColab(id) { return db.colaboradores.find(c => String(c.id) === String(id)); }
+    function getMat(id) { return db.materiais.find(m => String(m.id) === String(id)); }
+    function getEpi(id) { return db.epis.find(e => String(e.id) === String(id)); }
+
+    function isSeparador(c) {
+      return Boolean(c?.is_separador ?? c?.separador ?? false);
+    }
+
+    function isCatador(c) {
+      return Boolean(c?.is_catador ?? c?.catador ?? true);
+    }
+
+    function funcaoTexto(c) {
+      const cat = isCatador(c);
+      const sep = isSeparador(c);
+      if (cat && sep) return 'Catador e Separador';
+      if (sep) return 'Separador';
+      return 'Catador';
+    }
+
+    function calcularRateioTriagem() {
+      const vendasAbertas = db.vendas_triagem.filter(v => !v.rateado && v.status !== 'fechado');
+      const totalVendas = vendasAbertas.reduce((s, v) => s + Number(v.valor_total || 0), 0);
+      const horasAbertas = db.horas_trabalhadas.filter(h => !h.pago && h.status !== 'pago');
+      const totalHoras = horasAbertas.reduce((s, h) => s + Number(h.horas || 0), 0);
+      const valorHora = totalHoras > 0 ? (totalVendas / totalHoras) : 0;
+      return { vendasAbertas, totalVendas, horasAbertas, totalHoras, valorHora };
+    }
+
+    function calcularSaldoColaborador(colabId) {
+      const coletasPend = db.coletas.filter(c => String(c.colaborador_id) === String(colabId) && !c.pago && c.status !== 'pago');
+      const valorColetas = Math.round(coletasPend.reduce((s, c) => s + Number(c.valor_total || 0), 0) * 100) / 100;
+
+      const horasPendLista = db.horas_trabalhadas.filter(h => String(h.colaborador_id) === String(colabId) && !h.pago && h.status !== 'pago');
+      const horasPend = horasPendLista.reduce((s, h) => s + Number(h.horas || 0), 0);
+
+      const rateio = calcularRateioTriagem();
+      const valorTriagem = Math.round(horasPend * rateio.valorHora * 100) / 100;
+      const total = Math.round((valorColetas + valorTriagem) * 100) / 100;
+
+      return { coletasPend, valorColetas, horasPendLista, horasPend, valorHora: rateio.valorHora, valorTriagem, total };
+    }
+
+    function mensalidadePagaMesAtual(colabId) {
+      const mes = mesAtualISO();
+      return db.mensalidades.some(m => String(m.colaborador_id) === String(colabId) && String(m.mes_ano || m.mes || '').startsWith(mes));
+    }
+
+    /* =========================================================================
+       7. NAVEGAÇÃO E CABEÇALHO
+       ========================================================================= */
+    function irPara(tela) {
+      app.tela = tela;
+      renderizar();
+      window.scrollTo(0, 0);
+    }
+
+    function voltar() {
+      switch (app.tela) {
+        case 'pesar_colab': irPara('home'); break;
+        case 'pesar_mat': irPara('pesar_colab'); break;
+        case 'pesar_peso': irPara('pesar_mat'); break;
+        case 'saldo_lista': irPara('home'); break;
+        case 'saldo_pagar': irPara('saldo_lista'); break;
+        case 'saldo_recibo': irPara('saldo_lista'); break;
+        case 'horas': irPara('home'); break;
+        case 'epi_colab': irPara('home'); break;
+        case 'epi_item': irPara('epi_colab'); break;
+        case 'epi_assinar': irPara('epi_item'); break;
+        default: irPara('home');
+      }
+    }
+
+    function renderHeader() {
+      const h = document.getElementById('appHeader');
+      const nome = db.associacao.nome || 'Recicla Villa';
+
+      if (app.tela === 'home') {
+        const statusHtml = app.conectado
+          ? `<span>🟢 Conectado ao Banco</span>`
+          : `<span>🔴 Erro de Conexão</span>`;
+
+        const installBtn = app.deferredPrompt
+          ? `<button onclick="instalarPWA()" class="btn-touch btn-install">📲 Instalar App</button>`
+          : `<button onclick="carregarTudoDoSupabase()" style="color:#FFFFFF; font-size:0.9rem; font-weight:800; text-decoration:underline;">🔄 Atualizar</button>`;
+
+        h.innerHTML = `
+          <div class="header-home">
+            <div class="header-home-top">
+              <div class="brand-row">
+                <div class="brand-icon">
+                  <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+                    <path d="M18 4L25 11H21V16H15V11H11L18 4Z" fill="#EBD015"/>
+                    <path d="M31 24L22 28L24 24.5L19.5 22L22.5 16.8L27 19.3L29 15.8L31 24Z" fill="#1A7542"/>
+                    <path d="M5 24L7 15.8L9 19.3L13.5 16.8L16.5 22L12 24.5L14 28L5 24Z" fill="#E3262E"/>
+                    <circle cx="18" cy="20" r="3.5" fill="#FFFFFF"/>
+                  </svg>
+                </div>
+                <div style="min-width:0;">
+                  <div class="brand-title">${esc(nome)}</div>
+                  <div class="brand-sub">App Fácil • ${dataBR(hojeISO())}</div>
+                </div>
+              </div>
+            </div>
+            <div class="status-bar">
+              ${statusHtml}
+              ${installBtn}
+            </div>
+          </div>
+        `;
+      } else {
+        const badges = {
+          pesar_colab: 'PESAR • PASSO 1',
+          pesar_mat: 'PESAR • PASSO 2',
+          pesar_peso: 'PESAR • PASSO 3',
+          saldo_lista: 'PAGAR / SALDO',
+          saldo_pagar: 'PAGAR E ASSINAR',
+          saldo_recibo: 'RECIBO PRONTO',
+          horas: 'HORAS DO DIA',
+          epi_colab: 'EPI • PASSO 1',
+          epi_item: 'EPI • PASSO 2',
+          epi_assinar: 'EPI • ASSINAR'
+        };
+        h.innerHTML = `
+          <div class="header-inner no-print">
+            <button onclick="voltar()" class="btn-touch btn-voltar">⬅️ VOLTAR</button>
+            <div class="header-step-info">
+              <div class="step-badge">${badges[app.tela] || ''}</div>
+              <div class="step-assoc">${esc(nome)}</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderizar() {
+      renderHeader();
+      const el = document.getElementById('appContent');
+      switch (app.tela) {
+        case 'home': renderHome(el); break;
+        case 'pesar_colab': renderPesarColab(el); break;
+        case 'pesar_mat': renderPesarMat(el); break;
+        case 'pesar_peso': renderPesarPeso(el); break;
+        case 'saldo_lista': renderSaldoLista(el); break;
+        case 'saldo_pagar': renderSaldoPagar(el); break;
+        case 'saldo_recibo': renderSaldoRecibo(el); break;
+        case 'horas': renderHorasDia(el); break;
+        case 'epi_colab': renderEpiColab(el); break;
+        case 'epi_item': renderEpiItem(el); break;
+        case 'epi_assinar': renderEpiAssinar(el); break;
+      }
+    }
+
+    /* =========================================================================
+       8. TELA INICIAL (4 BOTÕES GIGANTES COLORIDOS)
+       ========================================================================= */
+    function renderHome(el) {
+      el.innerHTML = `
+        <div style="text-align:center; padding-top:4px;">
+          <h2 class="page-heading">O que você quer fazer?</h2>
+          <p class="page-sub">Toque em um botão grande abaixo:</p>
+        </div>
+
+        <button onclick="app.busca=''; irPara('pesar_colab')" class="btn-touch home-btn" style="background:#1A7542; color:#FFFFFF;">
+          <div class="home-btn-ico">⚖️</div>
+          <div>
+            <div class="home-btn-title">PESAR RECICLÁVEL</div>
+            <div class="home-btn-desc">Anotar peso do material trazido</div>
+          </div>
+        </button>
+
+        <button onclick="app.busca=''; irPara('saldo_lista')" class="btn-touch home-btn" style="background:#3B93D4; color:#FFFFFF;">
+          <div class="home-btn-ico">💰</div>
+          <div>
+            <div class="home-btn-title">PAGAR / VER SALDO</div>
+            <div class="home-btn-desc">Ver valor a receber e assinar recibo</div>
+          </div>
+        </button>
+
+        <button onclick="irPara('horas')" class="btn-touch home-btn" style="background:#D4B500; color:#0F172A;">
+          <div class="home-btn-ico" style="background:rgba(15,23,42,0.12);">⏰</div>
+          <div>
+            <div class="home-btn-title">HORAS DO DIA</div>
+            <div class="home-btn-desc">Marcar horas dos separadores</div>
+          </div>
+        </button>
+
+        <button onclick="irPara('epi_colab')" class="btn-touch home-btn" style="background:#2D2A6E; color:#FFFFFF;">
+          <div class="home-btn-ico">🦺</div>
+          <div>
+            <div class="home-btn-title">ENTREGAR EPI</div>
+            <div class="home-btn-desc">Luva, bota, óculos com assinatura</div>
+          </div>
+        </button>
+      `;
+    }
+
+    /* =========================================================================
+       9. FLUXO 1: PESAR RECICLÁVEL (3 PASSOS)
+       ========================================================================= */
+    function renderPesarColab(el) {
+      const termo = (app.busca || '').trim().toLowerCase();
+      const lista = db.colaboradores.filter(c => c.ativo !== false && (!termo || String(c.nome).toLowerCase().includes(termo)));
+
+      el.innerHTML = `
+        <div>
+          <h2 class="page-heading">👤 Quem trouxe o material?</h2>
+          <p class="page-sub">Toque no nome do colaborador:</p>
+        </div>
+
+        <input type="text" class="search-input" value="${esc(app.busca)}" oninput="app.busca=this.value; renderPesarColab(document.getElementById('appContent'))" placeholder="🔍 Buscar nome..." />
+
+        ${lista.length === 0
+          ? `<div class="big-card" style="text-align:center; color:var(--muted); font-weight:800;">Nenhum colaborador encontrado.</div>`
+          : lista.map((col, idx) => `
+            <button onclick="app.colabId='${col.id}'; irPara('pesar_mat')" class="btn-touch colab-btn">
+              <div class="colab-left">
+                <div class="avatar" style="background:${corAvatar(idx)}">${iniciais(col.nome)}</div>
+                <div style="min-width:0;">
+                  <div class="colab-name">${esc(col.nome)}</div>
+                  <div class="colab-role">${esc(funcaoTexto(col))}</div>
+                </div>
+              </div>
+              <span style="font-size:1.8rem;">➡️</span>
+            </button>
+          `).join('')}
+      `;
+    }
+
+    function renderPesarMat(el) {
+      const col = getColab(app.colabId);
+      if (!col) { irPara('pesar_colab'); return; }
+
+      el.innerHTML = `
+        <div class="big-card" style="padding:14px 16px; display:flex; align-items:center; gap:10px;">
+          <span style="font-size:1.6rem;">👤</span>
+          <span style="font-size:1.25rem; font-weight:900; color:var(--indigo);">${esc(col.nome)}</span>
+        </div>
+
+        <h2 class="page-heading">♻️ Qual é o material?</h2>
+
+        <div class="grid-2">
+          ${db.materiais.map(mat => {
+            const st = estiloMaterial(mat);
+            const preco = Number(mat.preco_kg ?? mat.precoKg ?? 0);
+            return `
+              <button onclick="app.matId='${mat.id}'; app.pesoTexto='0'; irPara('pesar_peso')" class="btn-touch mat-tile" style="background:${st.bg}; color:${st.text};">
+                <div class="mat-emoji">${st.emoji}</div>
+                <div class="mat-name">${esc(mat.nome)}</div>
+                <div class="mat-price" style="background:${st.pill};">${moeda(preco)}/kg</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderPesarPeso(el) {
+      const col = getColab(app.colabId);
+      const mat = getMat(app.matId);
+      if (!col || !mat) { irPara('pesar_colab'); return; }
+
+      const st = estiloMaterial(mat);
+      const preco = Number(mat.preco_kg ?? mat.precoKg ?? 0);
+      const pesoNum = parseFloat(app.pesoTexto.replace(',', '.')) || 0;
+      const valorTotal = Math.round(pesoNum * preco * 100) / 100;
+
+      el.innerHTML = `
+        <div style="padding:16px; border-radius:22px; background:${st.bg}; color:${st.text}; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div style="min-width:0;">
+            <div style="font-size:1rem; font-weight:800; opacity:0.9;">👤 ${esc(col.nome)}</div>
+            <div style="font-size:1.4rem; font-weight:900;">${st.emoji} ${esc(mat.nome)}</div>
+          </div>
+          <div style="padding:6px 12px; border-radius:14px; background:${st.pill}; font-weight:900; font-size:1rem; flex-shrink:0;">
+            ${moeda(preco)}/kg
+          </div>
+        </div>
+
+        <div class="visor-box">
+          <div style="font-size:1rem; font-weight:800; color:var(--muted); text-transform:uppercase;">Peso na Balança</div>
+          <div id="visorPeso" class="visor-peso">${app.pesoTexto} kg</div>
+          <div id="visorValor" class="visor-valor">= ${moeda(valorTotal)}</div>
+        </div>
+
+        <!-- Teclado Numérico Gigante -->
+        <div class="numpad">
+          ${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(t => `
+            <button onclick="teclarPeso('${t}')" class="btn-touch num-key ${t === '⌫' ? 'key-del' : (t === ',' ? 'key-comma' : '')}">${t}</button>
+          `).join('')}
+        </div>
+
+        <button onclick="salvarPesagemSupabase()" class="btn-touch btn-action btn-green">
+          ✅ SALVAR PESAGEM
+        </button>
+      `;
+    }
+
+    function teclarPeso(tecla) {
+      let txt = app.pesoTexto || '0';
+      if (tecla === '⌫') {
+        txt = txt.length > 1 ? txt.slice(0, -1) : '0';
+      } else if (tecla === ',') {
+        if (!txt.includes(',')) txt += ',';
+      } else {
+        if (txt === '0') txt = tecla;
+        else if (txt.length < 7) txt += tecla;
+      }
+      app.pesoTexto = txt;
+
+      const mat = getMat(app.matId);
+      const preco = Number(mat?.preco_kg ?? mat?.precoKg ?? 0);
+      const pesoNum = parseFloat(txt.replace(',', '.')) || 0;
+      const valor = Math.round(pesoNum * preco * 100) / 100;
+
+      const vp = document.getElementById('visorPeso');
+      const vv = document.getElementById('visorValor');
+      if (vp) vp.textContent = `${txt} kg`;
+      if (vv) vv.textContent = `= ${moeda(valor)}`;
+    }
+
+    async function salvarPesagemSupabase() {
+      const col = getColab(app.colabId);
+      const mat = getMat(app.matId);
+      const pesoKg = parseFloat(app.pesoTexto.replace(',', '.')) || 0;
+      if (!col || !mat) return;
+      if (pesoKg <= 0) {
+        abrirModalAviso('Peso Zerado', 'Digite o peso na balança (maior que zero) antes de salvar.');
+        return;
+      }
+
+      const precoKg = Number(mat.preco_kg ?? mat.precoKg ?? 0);
+      const valorTotal = Math.round(pesoKg * precoKg * 100) / 100;
+
+      setLoading(true, '⏳ Salvando pesagem...');
+      try {
+        const { error } = await supabaseClient.from('coletas').insert({
+          associacao_id: ASSOCIACAO_ID,
+          colaborador_id: col.id,
+          material_id: mat.id,
+          peso_kg: pesoKg,
+          preco_unitario: precoKg,
+          valor_total: valorTotal,
+          data: hojeISO(),
+          pago: false
+        });
+        if (error) throw error;
+
+        await carregarTudoDoSupabase(true);
+        mostrarSucesso('SALVO COM SUCESSO!', `${kgFmt(pesoKg)} de ${mat.nome} = ${moeda(valorTotal)}`, () => {
+          irPara('home');
+        });
+      } catch (err) {
+        console.error(err);
+        abrirModalAviso('Erro ao Salvar', `Não foi possível gravar a pesagem: ${esc(err.message)}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* =========================================================================
+       10. FLUXO 2: PAGAR / VER SALDO (COLETAS + RATEIO + MENSALIDADE + RECIBO)
+       ========================================================================= */
+    function renderSaldoLista(el) {
+      const termo = (app.busca || '').trim().toLowerCase();
+      const lista = db.colaboradores.filter(c => c.ativo !== false && (!termo || String(c.nome).toLowerCase().includes(termo)));
+
+      el.innerHTML = `
+        <div>
+          <h2 class="page-heading">💰 Pagar / Ver Saldo</h2>
+          <p class="page-sub">Toque no colaborador para ver o total e pagar:</p>
+        </div>
+
+        <input type="text" class="search-input" value="${esc(app.busca)}" oninput="app.busca=this.value; renderSaldoLista(document.getElementById('appContent'))" placeholder="🔍 Buscar colaborador..." />
+
+        ${lista.map((col, idx) => {
+          const s = calcularSaldoColaborador(col.id);
+          return `
+            <button onclick="abrirTelaPagar('${col.id}')" class="btn-touch colab-btn" style="border-color:${s.total > 0 ? '#1A7542' : 'var(--border)'};">
+              <div class="colab-left">
+                <div class="avatar" style="background:${corAvatar(idx)}">${iniciais(col.nome)}</div>
+                <div style="min-width:0;">
+                  <div class="colab-name">${esc(col.nome)}</div>
+                  <div class="colab-role">${s.coletasPend.length} coletas ${s.horasPend > 0 ? `• ${s.horasPend}h` : ''}</div>
+                </div>
+              </div>
+              <div style="text-align:right; flex-shrink:0;">
+                <div style="font-size:0.75rem; font-weight:800; color:var(--muted); text-transform:uppercase;">Saldo</div>
+                <div style="font-size:1.35rem; font-weight:900; color:${s.total > 0 ? 'var(--green)' : '#94A3B8'};">${moeda(s.total)}</div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function abrirTelaPagar(colabId) {
+      app.colabId = colabId;
+      app.descontarMensalidade = !mensalidadePagaMesAtual(colabId);
+      app.sigDirty = false;
+      irPara('saldo_pagar');
+    }
+
+    function renderSaldoPagar(el) {
+      const col = getColab(app.colabId);
+      if (!col) { irPara('saldo_lista'); return; }
+
+      const s = calcularSaldoColaborador(col.id);
+      const jaPagouMens = mensalidadePagaMesAtual(col.id);
+      const valorMens = Number(db.associacao.valor_mensalidade ?? 20);
+      const desconto = (!jaPagouMens && app.descontarMensalidade) ? Math.min(valorMens, s.total) : 0;
+      const liquido = Math.max(0, Math.round((s.total - desconto) * 100) / 100);
+
+      el.innerHTML = `
+        <div class="big-card" style="background:var(--indigo); color:#FFFFFF; border:none;">
+          <div style="font-size:1.45rem; font-weight:900; margin-bottom:12px;">👤 ${esc(col.nome)}</div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:1.15rem; font-weight:700; background:rgba(255,255,255,0.12); padding:14px; border-radius:18px;">
+            <div style="display:flex; justify-content:space-between;">
+              <span>⚖️ Coleta Individual:</span>
+              <strong>${moeda(s.valorColetas)}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span>🚚 Rateio Triagem (${s.horasPend}h):</span>
+              <strong>${moeda(s.valorTriagem)}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; border-top:2px solid rgba(255,255,255,0.25); padding-top:10px; font-size:1.5rem; font-weight:900; color:var(--yellow-bright);">
+              <span>TOTAL BRUTO:</span>
+              <span>${moeda(s.total)}</span>
+            </div>
+          </div>
+        </div>
+
+        ${jaPagouMens
+          ? `<div class="big-card" style="background:#DCFCE7; border-color:#16A34A; color:#14532D; font-weight:900; text-align:center;">
+               ✅ Mensalidade deste mês já está PAGA!
+             </div>`
+          : `<label class="mens-box">
+               <div style="font-size:1.1rem; font-weight:900; color:#713F12;">
+                 Descontar Mensalidade Simbólica (${moeda(valorMens)})
+               </div>
+               <input type="checkbox" class="mens-checkbox" ${app.descontarMensalidade ? 'checked' : ''} onchange="app.descontarMensalidade=this.checked; renderSaldoPagar(document.getElementById('appContent'))" />
+             </label>`}
+
+        <div class="big-card" style="text-align:center; border-color:var(--green); border-width:3px;">
+          <div style="font-size:1rem; font-weight:800; color:var(--muted); text-transform:uppercase;">VALOR LÍQUIDO A PAGAR</div>
+          <div style="font-size:2.8rem; font-weight:900; color:var(--green); margin-top:2px;">${moeda(liquido)}</div>
+        </div>
+
+        <!-- Quadro de Assinatura com o dedo -->
+        <div class="big-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:1.15rem; font-weight:900; color:var(--indigo);">✍️ Assine com o dedo:</span>
+            <button type="button" onclick="limparAssinatura('canvasPag')" style="background:#FEE2E2; color:#B91C1C; padding:8px 14px; border-radius:12px; font-weight:900; font-size:0.95rem;">
+              🧹 LIMPAR
+            </button>
+          </div>
+          <div class="sig-wrap">
+            <canvas id="canvasPag" class="sig-canvas"></canvas>
+          </div>
+        </div>
+
+        <button onclick="confirmarPagamentoSupabase()" ${s.total <= 0 ? 'disabled style="opacity:0.45;"' : ''} class="btn-touch btn-action btn-green">
+          ✅ CONFIRMAR PAGAMENTO
+        </button>
+      `;
+
+      setTimeout(() => inicializarCanvas('canvasPag'), 50);
+    }
+
+    async function confirmarPagamentoSupabase() {
+      const col = getColab(app.colabId);
+      if (!col) return;
+
+      const s = calcularSaldoColaborador(col.id);
+      if (s.total <= 0) {
+        abrirModalAviso('Sem Saldo', 'Este colaborador não possui saldo pendente para pagamento.');
+        return;
+      }
+
+      const jaPagouMens = mensalidadePagaMesAtual(col.id);
+      const valorMens = Number(db.associacao.valor_mensalidade ?? 20);
+      const desconto = (!jaPagouMens && app.descontarMensalidade) ? Math.min(valorMens, s.total) : 0;
+      const liquido = Math.max(0, Math.round((s.total - desconto) * 100) / 100);
+
+      const canvas = document.getElementById('canvasPag');
+      const assinaturaBase64 = (app.sigDirty && canvas) ? canvas.toDataURL('image/png') : '';
+      const hoje = hojeISO();
+
+      setLoading(true, '⏳ Registrando pagamento...');
+      try {
+        // 1. Grava o recibo na tabela 'recibos'
+        const { data: reciboCriado, error: errRec } = await supabaseClient
+          .from('recibos')
+          .insert({
+            associacao_id: ASSOCIACAO_ID,
+            colaborador_id: col.id,
+            data: hoje,
+            valor_coletas: s.valorColetas,
+            horas_triagem: s.horasPend,
+            valor_triagem: s.valorTriagem,
+            desconto_mensalidade: desconto,
+            valor_liquido: liquido,
+            assinatura_base64: assinaturaBase64
+          })
+          .select()
+          .single();
+        if (errRec) throw errRec;
+
+        // 2. Marca coletas pendentes como pagas
+        if (s.coletasPend.length > 0) {
+          const idsCol = s.coletasPend.map(c => c.id);
+          const { error: errC } = await supabaseClient
+            .from('coletas')
+            .update({ pago: true, recibo_id: reciboCriado.id })
+            .in('id', idsCol);
+          if (errC) throw errC;
+        }
+
+        // 3. Marca horas pendentes como pagas
+        if (s.horasPendLista.length > 0) {
+          const idsHr = s.horasPendLista.map(h => h.id);
+          const { error: errH } = await supabaseClient
+            .from('horas_trabalhadas')
+            .update({ pago: true, recibo_id: reciboCriado.id })
+            .in('id', idsHr);
+          if (errH) throw errH;
+        }
+
+        // 4. Registra mensalidade se marcada
+        if (desconto > 0) {
+          const { error: errM } = await supabaseClient.from('mensalidades').insert({
+            associacao_id: ASSOCIACAO_ID,
+            colaborador_id: col.id,
+            mes_ano: mesAtualISO(),
+            valor: desconto,
+            data_pagamento: hoje,
+            forma_pagamento: 'Desconto Recibo',
+            recibo_id: reciboCriado.id
+          });
+          if (errM) throw errM;
+        }
+
+        app.reciboAtual = {
+          id: reciboCriado.id,
+          data: hoje,
+          colaboradorNome: col.nome,
+          telefone: col.telefone || '',
+          valorColetas: s.valorColetas,
+          horasTriagem: s.horasPend,
+          valorTriagem: s.valorTriagem,
+          desconto,
+          liquido,
+          assinaturaBase64
+        };
+
+        await carregarTudoDoSupabase(true);
+        mostrarSucesso('SALVO COM SUCESSO!', `Pagamento de ${moeda(liquido)} confirmado!`, () => {
+          irPara('saldo_recibo');
+        });
+      } catch (err) {
+        console.error(err);
+        abrirModalAviso('Erro no Pagamento', `Não foi possível concluir: ${esc(err.message)}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderSaldoRecibo(el) {
+      const r = app.reciboAtual;
+      if (!r) { irPara('saldo_lista'); return; }
+
+      el.innerHTML = `
+        <div id="reciboPrintArea" class="big-card" style="border-color:var(--green); border-width:4px;">
+          <div style="text-align:center; border-bottom:2px solid var(--border); padding-bottom:12px; margin-bottom:14px;">
+            <div style="font-size:1.45rem; font-weight:900; color:var(--indigo);">${esc(db.associacao.nome)}</div>
+            <div style="font-size:1rem; font-weight:700; color:var(--muted);">RECIBO DIGITAL • ${dataBR(r.data)}</div>
+          </div>
+
+          <div style="font-size:1.3rem; font-weight:900; margin-bottom:12px;">👤 ${esc(r.colaboradorNome)}</div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:1.1rem; font-weight:700; background:#F8FAFC; padding:14px; border-radius:16px; border:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between;"><span>Coleta Individual:</span><strong>${moeda(r.valorColetas)}</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span>Rateio Triagem (${r.horasTriagem}h):</span><strong>${moeda(r.valorTriagem)}</strong></div>
+            <div style="display:flex; justify-content:space-between; color:#B45309;"><span>Mensalidade:</span><strong>-${moeda(r.desconto)}</strong></div>
+            <div style="display:flex; justify-content:space-between; border-top:2px solid var(--border); padding-top:10px; font-size:1.45rem; font-weight:900; color:var(--green);">
+              <span>PAGO:</span><span>${moeda(r.liquido)}</span>
+            </div>
+          </div>
+
+          <div style="text-align:center; margin-top:14px;">
+            <div style="font-size:0.85rem; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">Assinatura do Colaborador</div>
+            ${r.assinaturaBase64
+              ? `<img src="${r.assinaturaBase64}" alt="Assinatura" style="max-height:120px; margin:0 auto; border:2px solid var(--border); border-radius:14px; padding:6px;" />`
+              : `<div style="color:var(--muted); font-weight:700;">Sem assinatura registrada</div>`}
+          </div>
+        </div>
+
+        <button onclick="enviarReciboWhatsApp()" class="btn-touch btn-action btn-green no-print">
+          📱 ENVIAR NO WHATSAPP
+        </button>
+
+        <div class="grid-2 no-print">
+          <button onclick="window.print()" class="btn-touch btn-action btn-indigo" style="font-size:1.1rem;">🖨️ IMPRIMIR</button>
+          <button onclick="irPara('home')" class="btn-touch btn-action btn-blue" style="font-size:1.1rem;">🏠 INÍCIO</button>
+        </div>
+      `;
+    }
+
+    function enviarReciboWhatsApp() {
+      const r = app.reciboAtual;
+      if (!r) return;
+      const tel = String(r.telefone || '').replace(/\D/g, '');
+      const msg = [
+        `*${db.associacao.nome} — RECIBO DE PAGAMENTO*`,
+        `Colaborador: *${r.colaboradorNome}*`,
+        `Data: ${dataBR(r.data)}`,
+        `--------------------------`,
+        `Coleta Individual: ${moeda(r.valorColetas)}`,
+        `Rateio Triagem (${r.horasTriagem}h): ${moeda(r.valorTriagem)}`,
+        `Mensalidade: -${moeda(r.desconto)}`,
+        `--------------------------`,
+        `*VALOR PAGO: ${moeda(r.liquido)}*`
+      ].join('\n');
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+
+    /* =========================================================================
+       11. FLUXO 3: HORAS DO DIA (SEPARADORES)
+       ========================================================================= */
+    function renderHorasDia(el) {
+      const seps = db.colaboradores.filter(c => c.ativo !== false && isSeparador(c));
+      const lista = seps.length > 0 ? seps : db.colaboradores.filter(c => c.ativo !== false);
+      const hoje = hojeISO();
+
+      el.innerHTML = `
+        <div class="big-card" style="background:var(--yellow); color:#0F172A; border:none;">
+          <div style="font-size:1rem; font-weight:900;">📅 HOJE: ${dataBR(hoje)}</div>
+          <h2 style="font-size:1.55rem; font-weight:900; margin-top:2px;">⏰ Lançar Horas dos Separadores</h2>
+          <p style="font-size:1rem; font-weight:700; margin-top:4px;">Toque no botão de horas para gravar na hora:</p>
+        </div>
+
+        ${lista.map(col => {
+          const horasHoje = db.horas_trabalhadas
+            .filter(h => String(h.colaborador_id) === String(col.id) && String(h.data).startsWith(hoje))
+            .reduce((s, h) => s + Number(h.horas || 0), 0);
+
+          return `
+            <div class="big-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div class="colab-name">${esc(col.nome)}</div>
+                ${horasHoje > 0 ? `<span style="background:#DCFCE7; color:#14532D; padding:4px 12px; border-radius:999px; font-size:0.9rem; font-weight:900;">Hoje: ${horasHoje}h</span>` : ''}
+              </div>
+
+              <div class="horas-row">
+                <button onclick="lancarHorasSupabase('${col.id}', 4)" class="btn-touch btn-hora" style="background:#E0F2FE; color:#0369A1; border-color:#7DD3FC;">+4h</button>
+                <button onclick="lancarHorasSupabase('${col.id}', 6)" class="btn-touch btn-hora" style="background:#FEF3C7; color:#92400E; border-color:#FCD34D;">+6h</button>
+                <button onclick="lancarHorasSupabase('${col.id}', 8)" class="btn-touch btn-hora" style="background:#1A7542; color:#FFFFFF;">+8h</button>
+                <button onclick="abrirModalHoraCustom('${col.id}')" class="btn-touch btn-hora" style="background:#2D2A6E; color:#FFFFFF;">Outro</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function abrirModalHoraCustom(colabId) {
+      const col = getColab(colabId);
+      abrirModalAviso(
+        `Horas para ${col?.nome || ''}`,
+        `<input id="inpHoraCustom" type="number" step="0.5" min="0.5" max="24" value="8" class="search-input" style="text-align:center; font-size:2rem;" />`,
+        `
+          <button onclick="confirmarHoraCustom('${colabId}')" class="btn-touch btn-action btn-green" style="padding:16px;">✅ SALVAR HORAS</button>
+          <button onclick="fecharModal()" class="btn-touch btn-action btn-gray" style="padding:14px;">CANCELAR</button>
+        `,
+        '⏰'
+      );
+    }
+
+    function confirmarHoraCustom(colabId) {
+      const val = parseFloat(document.getElementById('inpHoraCustom')?.value);
+      fecharModal();
+      if (!val || val <= 0) {
+        abrirModalAviso('Valor Inválido', 'Digite um número de horas maior que zero.');
+        return;
+      }
+      lancarHorasSupabase(colabId, val);
+    }
+
+    async function lancarHorasSupabase(colabId, horas) {
+      const col = getColab(colabId);
+      setLoading(true, '⏳ Salvando horas...');
+      try {
+        const { error } = await supabaseClient.from('horas_trabalhadas').insert({
+          associacao_id: ASSOCIACAO_ID,
+          colaborador_id: colabId,
+          data: hojeISO(),
+          horas: Number(horas),
+          pago: false
+        });
+        if (error) throw error;
+
+        await carregarTudoDoSupabase(true);
+        mostrarSucesso('SALVO COM SUCESSO!', `+${horas}h lançadas para ${col?.nome || 'separador'}`, () => {
+          renderizar();
+        });
+      } catch (err) {
+        console.error(err);
+        abrirModalAviso('Erro ao Salvar Horas', esc(err.message));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* =========================================================================
+       12. FLUXO 4: ENTREGAR EPI (COLABORADOR -> EPI -> ASSINATURA)
+       ========================================================================= */
+    function renderEpiColab(el) {
+      const lista = db.colaboradores.filter(c => c.ativo !== false);
+      el.innerHTML = `
+        <h2 class="page-heading">🦺 Para quem vai entregar o EPI?</h2>
+        ${lista.map((col, idx) => `
+          <button onclick="app.colabId='${col.id}'; irPara('epi_item')" class="btn-touch colab-btn">
+            <div class="colab-left">
+              <div class="avatar" style="background:${corAvatar(idx)}">${iniciais(col.nome)}</div>
+              <div class="colab-name">${esc(col.nome)}</div>
+            </div>
+            <span style="font-size:1.8rem;">➡️</span>
+          </button>
+        `).join('')}
+      `;
+    }
+
+    function renderEpiItem(el) {
+      const col = getColab(app.colabId);
+      if (!col) { irPara('epi_colab'); return; }
+
+      el.innerHTML = `
+        <div class="big-card" style="padding:14px 16px; font-size:1.2rem; font-weight:900; color:var(--indigo);">
+          👤 ${esc(col.nome)}
+        </div>
+        <h2 class="page-heading">🧤 Qual equipamento?</h2>
+        <div class="grid-2">
+          ${db.epis.map(ep => {
+            const st = estiloEpi(ep);
+            return `
+              <button onclick="app.epiId='${ep.id}'; app.sigDirty=false; irPara('epi_assinar')" class="btn-touch mat-tile" style="background:${st.bg}; color:${st.text};">
+                <div class="mat-emoji">${st.emoji}</div>
+                <div class="mat-name">${esc(ep.nome)}</div>
+                <div class="mat-price" style="background:rgba(255,255,255,0.2);">CA: ${esc(ep.ca || '-')}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderEpiAssinar(el) {
+      const col = getColab(app.colabId);
+      const ep = getEpi(app.epiId);
+      if (!col || !ep) { irPara('epi_colab'); return; }
+
+      const st = estiloEpi(ep);
+      el.innerHTML = `
+        <div style="padding:18px; border-radius:24px; background:${st.bg}; color:${st.text}; display:flex; align-items:center; gap:14px;">
+          <div style="font-size:3rem;">${st.emoji}</div>
+          <div>
+            <div style="font-size:1rem; font-weight:800; opacity:0.9;">👤 ${esc(col.nome)}</div>
+            <div style="font-size:1.35rem; font-weight:900;">${esc(ep.nome)}</div>
+            <div style="font-size:0.95rem; font-weight:700;">CA: ${esc(ep.ca || '-')}</div>
+          </div>
+        </div>
+
+        <div class="big-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:1.15rem; font-weight:900; color:var(--indigo);">✍️ Assine com o dedo:</span>
+            <button type="button" onclick="limparAssinatura('canvasEpi')" style="background:#FEE2E2; color:#B91C1C; padding:8px 14px; border-radius:12px; font-weight:900; font-size:0.95rem;">
+              🧹 LIMPAR
+            </button>
+          </div>
+          <div class="sig-wrap">
+            <canvas id="canvasEpi" class="sig-canvas"></canvas>
+          </div>
+        </div>
+
+        <button onclick="salvarEntregaEpiSupabase()" class="btn-touch btn-action btn-green">
+          ✅ CONFIRMAR ENTREGA DE EPI
+        </button>
+      `;
+
+      setTimeout(() => inicializarCanvas('canvasEpi'), 50);
+    }
+
+    async function salvarEntregaEpiSupabase() {
+      const col = getColab(app.colabId);
+      const ep = getEpi(app.epiId);
+      if (!col || !ep) return;
+
+      const canvas = document.getElementById('canvasEpi');
+      const sig = (app.sigDirty && canvas) ? canvas.toDataURL('image/png') : '';
+
+      setLoading(true, '⏳ Salvando entrega de EPI...');
+      try {
+        const { error } = await supabaseClient.from('entregas_epi').insert({
+          associacao_id: ASSOCIACAO_ID,
+          colaborador_id: col.id,
+          epi_id: ep.id,
+          data_entrega: hojeISO(),
+          assinatura_base64: sig
+        });
+        if (error) throw error;
+
+        await carregarTudoDoSupabase(true);
+        mostrarSucesso('SALVO COM SUCESSO!', `${ep.nome} entregue para ${col.nome}`, () => {
+          irPara('home');
+        });
+      } catch (err) {
+        console.error(err);
+        abrirModalAviso('Erro ao Salvar EPI', esc(err.message));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* =========================================================================
+       13. MOTOR DE ASSINATURA DIGITAL (DEDO + MOUSE)
+       ========================================================================= */
+    function inicializarCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 360;
+      canvas.height = rect.height || 190;
+
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0F172A';
+
+      let desenhando = false;
+      function pos(ev) {
+        const r = canvas.getBoundingClientRect();
+        const pt = ev.touches ? ev.touches[0] : ev;
+        return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+      }
+      function start(ev) {
+        ev.preventDefault();
+        desenhando = true;
+        app.sigDirty = true;
+        const p = pos(ev);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      }
+      function move(ev) {
+        if (!desenhando) return;
+        ev.preventDefault();
+        const p = pos(ev);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+      function stop() { desenhando = false; }
+
+      canvas.onmousedown = start;
+      canvas.onmousemove = move;
+      window.addEventListener('mouseup', stop);
+
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', stop);
+    }
+
+    function limparAssinatura(canvasId) {
+      const c = document.getElementById(canvasId);
+      if (!c) return;
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      app.sigDirty = false;
+    }
+
+    /* =========================================================================
+       14. INICIALIZAÇÃO
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      carregarTudoDoSupabase();
+      iniciarRealtimeSupabase();
+    });
+  </script>
+</body>
+</html>
