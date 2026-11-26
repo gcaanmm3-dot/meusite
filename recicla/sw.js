@@ -1,6 +1,8 @@
-const CACHE_NAME = 'recicla-villa-pwa-v1';
-const STATIC_ASSETS = [
-  './recicla_villa_app_facil.html',
+// Service Worker da Recicla Villa (v2 - à prova de 404)
+const CACHE_NAME = 'recicla-villa-pwa-v2';
+
+// Arquivos opcionais para pré-cache (não depende do nome fixo do HTML)
+const PRECACHE_ASSETS = [
   './manifest.json',
   './icon.svg'
 ];
@@ -8,7 +10,16 @@ const STATIC_ASSETS = [
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      // Usa allSettled para nunca quebrar a instalação se algum arquivo não existir
+      Promise.allSettled(
+        PRECACHE_ASSETS.map((url) =>
+          fetch(url).then((res) => {
+            if (res && res.ok) return cache.put(url, res);
+          })
+        )
+      )
+    )
   );
 });
 
@@ -26,15 +37,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
 
-  // Nunca intercepta requisições do Supabase ou métodos POST/PUT/DELETE
-  if (
-    url.includes('supabase.co') ||
-    event.request.method !== 'GET'
-  ) {
+  // Nunca faz cache de requisições do Supabase ou métodos de gravação
+  if (url.includes('supabase.co') || event.request.method !== 'GET') {
     return;
   }
 
-  // Network-First: tenta buscar atualizado; se estiver offline, usa o cache
+  // Estratégia Network-First: baixa atualizado e salva no cache automaticamente
   event.respondWith(
     fetch(event.request)
       .then((response) => {
