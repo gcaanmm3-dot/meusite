@@ -1,0 +1,2358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recicla Villa — Sistema de Gestão Completa (PC)</title>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome 6 (CDN) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <!-- Chart.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF + jsPDF-AutoTable (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Supabase JS v2 (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    /* Variáveis CSS White-Label (Paleta Recicla Villa) */
+    :root {
+      --primary: #3B93D4;      /* Azul Principal */
+      --secondary: #1A7542;    /* Verde Recicla */
+      --accent: #2D2A6E;       /* Azul Profundo */
+      --warning: #EBD015;      /* Amarelo Alerta */
+      --danger: #E3262E;       /* Vermelho Ação */
+      --bg-light: #F4F6F8;     /* Fundo Claro */
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-light);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Utilitários vinculados às variáveis White-Label */
+    .bg-primary { background-color: var(--primary); }
+    .text-primary { color: var(--primary); }
+    .border-primary { border-color: var(--primary); }
+    .bg-secondary { background-color: var(--secondary); }
+    .text-secondary { color: var(--secondary); }
+    .bg-accent { background-color: var(--accent); }
+    .text-accent { color: var(--accent); }
+    .bg-warning-brand { background-color: var(--warning); }
+    .bg-danger-brand { background-color: var(--danger); }
+    .text-danger-brand { color: var(--danger); }
+
+    /* Canvas de Assinatura Digital */
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* Animação Toast e Sync */
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .toast-anim { animation: slideInRight 0.22s ease-out forwards; }
+
+    @keyframes syncPulse {
+      0% { background-color: #10b981; color: #ffffff; transform: scale(1.05); }
+      100% { background-color: #ecfdf5; color: #047857; transform: scale(1); }
+    }
+    .sync-flash { animation: syncPulse 1.1s ease-out; }
+
+    /* Impressão limpa de recibo */
+    @media print {
+      body * { visibility: hidden; }
+      #printReciboArea, #printReciboArea * { visibility: visible; }
+      #printReciboArea {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        background: #ffffff;
+        padding: 24px;
+        z-index: 9999;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#F4F6F8]">
+
+  <!-- ==================== BACKDROP SIDEBAR MOBILE ==================== -->
+  <div id="mobileBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+  <!-- ==================== SIDEBAR LATERAL (8 ABAS) ==================== -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-accent text-white flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-2xl">
+    <!-- Marca -->
+    <div class="p-5 border-b border-white/10 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+            <path d="M18 4L25 11H21V16H15V11H11L18 4Z" fill="#EBD015"/>
+            <path d="M31 24L22 28L24 24.5L19.5 22L22.5 16.8L27 19.3L29 15.8L31 24Z" fill="#1A7542"/>
+            <path d="M5 24L7 15.8L9 19.3L13.5 16.8L16.5 22L12 24.5L14 28L5 24Z" fill="#E3262E"/>
+            <circle cx="18" cy="20" r="3.5" fill="#3B93D4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div id="brandNome" class="font-extrabold text-base tracking-tight truncate">Recicla Villa</div>
+          <div id="brandSlogan" class="text-[11px] text-white/75 truncate">Reciclar para transformar</div>
+        </div>
+      </div>
+      <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-white/10" aria-label="Fechar menu">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <!-- Navegação Principal (8 Abas) -->
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="sidebarNav">
+      <button data-nav="dashboard" onclick="navegar('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+        <i class="fa-solid fa-chart-pie w-5 text-center"></i><span>Dashboard</span>
+      </button>
+      <button data-nav="colaboradores" onclick="navegar('colaboradores')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+        <i class="fa-solid fa-users w-5 text-center"></i><span>Colaboradores & Pesagens</span>
+      </button>
+      <button data-nav="vendas" onclick="navegar('vendas')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+        <i class="fa-solid fa-truck-fast w-5 text-center"></i><span>Triagem & Vendas</span>
+      </button>
+      <button data-nav="financeiro" onclick="navegar('financeiro')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+        <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i><span>Financeiro & Custos</span>
+      </button>
+      <button data-nav="mensalidades" onclick="navegar('mensalidades')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+        <i class="fa-solid fa-calendar-check w-5 text-center"></i><span>Mensalidades</span>
+      </button>
+      <button data-nav="sst" onclick="navegar('sst')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+        <span class="flex items-center gap-3"><i class="fa-solid fa-helmet-safety w-5 text-center"></i> Segurança (SST)</span>
+        <span id="badgeSSTSidebar" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-red-500 text-white">0</span>
+      </button>
+      <button data-nav="relatorios" onclick="navegar('relatorios')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+        <i class="fa-solid fa-file-pdf w-5 text-center"></i><span>Relatórios PDF</span>
+      </button>
+      <div class="pt-3 mt-3 border-t border-white/10">
+        <button data-nav="config" onclick="navegar('config')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i class="fa-solid fa-sliders w-5 text-center"></i><span>Configurações</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Rodapé Sidebar -->
+    <div class="p-4 border-t border-white/10 text-[11px] text-white/65 space-y-1">
+      <div class="flex items-center justify-between">
+        <span>Banco Nuvem:</span>
+        <span class="font-mono text-white/90">Supabase</span>
+      </div>
+      <div id="sidebarRealtimeStatus" class="text-[10px] text-emerald-300 font-semibold flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Realtime: Conectando...
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== ÁREA PRINCIPAL ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Topbar -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Abrir menu">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 id="pageTitle" class="font-extrabold text-accent text-base sm:text-lg truncate">Dashboard</h1>
+          <p id="pageSubtitle" class="text-xs text-slate-400 truncate hidden sm:block">Painel gerencial e impacto socioambiental</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Badge de Sincronização -->
+        <div id="syncBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold transition">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="syncBadgeText" class="hidden md:inline">Conectando ao Supabase...</span>
+          <span class="md:hidden">Nuvem</span>
+        </div>
+        <!-- Exportar JSON Rápido -->
+        <button onclick="exportarBackupJSON()" title="Exportar Backup JSON" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          <i class="fa-solid fa-download"></i><span class="hidden xl:inline">Exportar JSON</span>
+        </button>
+        <button onclick="carregarDados(true)" title="Atualizar do Supabase agora" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteúdo Dinâmico -->
+    <main id="mainContent" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1520px] w-full mx-auto">
+      <!-- Renderizado dinamicamente -->
+    </main>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== MODAL GENÉRICO ==================== -->
+  <div id="appModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-4">
+    <div id="modalDialog" class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-100">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 no-print">
+        <h3 id="modalTitle" class="font-extrabold text-accent text-base truncate">Detalhes</h3>
+        <button onclick="fecharModal()" class="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto text-sm text-slate-700 flex-1"></div>
+      <div id="modalFooter" class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-wrap justify-end gap-2 shrink-0 no-print"></div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT COMPLETO ==================== -->
+  <script>
+    /* =========================================================================
+       1. CONEXÃO SUPABASE & REALTIME (SINCRONIZADO COM APP FÁCIL E SITE)
+       ========================================================================= */
+    const SUPABASE_URL = 'https://udedwppsimifljvzqtal.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_uXOePHmtU4bnIwp3gu68Mg_lTvr7TmJ';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let associacaoId = null;
+    let realtimeChannel = null;
+    let reloadTimer = null;
+
+    let db = {
+      config: {
+        nome: 'Recicla Villa',
+        slogan: 'Reciclar para transformar',
+        corPrimaria: '#3B93D4',
+        corSecundaria: '#1A7542',
+        whatsapp: '5538984195750',
+        mensalidadeValor: 20.00,
+        fundoAdminPercent: 0
+      },
+      materiais: [],
+      colaboradores: [],
+      clientes: [],
+      coletas: [],
+      horasTrabalhadas: [],
+      vendas: [],
+      recibos: [],
+      mensalidades: [],
+      custos: [],
+      epis: [],
+      entregasEpi: [],
+      treinamentos: []
+    };
+
+    let ui = {
+      conectado: false,
+      erroConexao: '',
+      aba: 'dashboard',
+      dashPeriodo: 'tudo',          // hoje | 7d | 30d | mes | tudo
+      buscaColab: '',
+      filtroColab: 'todos',         // todos | catadores | separadores | saldo
+      colabModalId: null,
+      colabModalTab: 'extrato',     // extrato | recibos
+      colabPeriodoIni: '',
+      colabPeriodoFim: '',
+      filtroOrigemCusto: 'todos',
+      mesMensalidade: mesAtualISO(),
+      sstSub: 'epis',               // epis | entregas | treinamentos
+      relIni: '',
+      relFim: '',
+      cfgSub: 'whitelabel',         // whitelabel | materiais | clientes | backup
+      charts: {},
+      sigDirty: {}
+    };
+
+    // Helpers de Data e Formatação
+    function hojeISO(offsetDias = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDias);
+      return d.toISOString().split('T')[0];
+    }
+
+    function mesAtualISO() {
+      return new Date().toISOString().slice(0, 7);
+    }
+
+    function formatarDataBR(iso) {
+      if (!iso) return '-';
+      const p = String(iso).split('T')[0].split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function formatarMoeda(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatarKg(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kg';
+    }
+
+    function diasAte(iso) {
+      if (!iso) return 999;
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      const alvo = new Date(String(iso).split('T')[0] + 'T00:00:00');
+      return Math.ceil((alvo - hoje) / (1000 * 60 * 60 * 24));
+    }
+
+    function somarDiasISO(iso, dias) {
+      const d = new Date(String(iso).split('T')[0] + 'T00:00:00');
+      d.setDate(d.getDate() + Number(dias || 0));
+      return d.toISOString().split('T')[0];
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function labelOrigemCusto(orig) {
+      if (orig === 'proprios') return 'Custos Próprios';
+      if (orig === 'doacoes') return 'Doações';
+      if (orig === 'prefeitura') return 'Prefeitura';
+      return orig || '-';
+    }
+
+    function atualizarStatusBadge() {
+      const badge = document.getElementById('syncBadge');
+      const txt = document.getElementById('syncBadgeText');
+      const dot = document.getElementById('syncDot');
+      const sb = document.getElementById('sidebarRealtimeStatus');
+
+      if (ui.conectado) {
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold transition';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        if (txt) txt.textContent = 'Supabase Realtime • Ao Vivo';
+        if (sb) sb.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Realtime: Conectado';
+      } else {
+        if (badge) badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold transition';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-500';
+        if (txt) txt.textContent = 'Erro de Conexão';
+        if (sb) sb.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-400"></span> Realtime: Desconectado';
+      }
+    }
+
+    function piscarSyncBadge() {
+      const b = document.getElementById('syncBadge');
+      if (!b) return;
+      b.classList.remove('sync-flash');
+      void b.offsetWidth;
+      b.classList.add('sync-flash');
+    }
+
+    async function carregarDados(notificar = false) {
+      try {
+        // 1. Busca dinamicamente a associação cadastrada no Supabase
+        const { data: assocs, error: errAssoc } = await supabaseClient
+          .from('associacoes')
+          .select('*')
+          .order('criado_em', { ascending: true })
+          .limit(1);
+
+        if (errAssoc) throw errAssoc;
+        if (!assocs || assocs.length === 0) {
+          throw new Error('Nenhuma associação encontrada na tabela "associacoes". Execute o script SQL no Supabase.');
+        }
+
+        const a = assocs[0];
+        associacaoId = a.id;
+        db.config = {
+          nome: a.nome || 'Recicla Villa',
+          slogan: a.slogan || 'Reciclar para transformar',
+          corPrimaria: a.cor_primaria || '#3B93D4',
+          corSecundaria: a.cor_secundaria || '#1A7542',
+          whatsapp: a.whatsapp || '5538984195750',
+          mensalidadeValor: Number(a.valor_mensalidade ?? 20),
+          fundoAdminPercent: Number(a.taxa_admin_pct ?? 0)
+        };
+
+        // 2. Carrega todas as tabelas em paralelo usando exatamente as colunas do SQL
+        const [
+          rColabs, rMats, rClis, rColetas, rHoras,
+          rVendas, rRecibos, rMens, rCustos, rEpis, rEntregas, rTrein
+        ] = await Promise.all([
+          supabaseClient.from('colaboradores').select('*').eq('associacao_id', associacaoId).order('nome', { ascending: true }),
+          supabaseClient.from('materiais').select('*').eq('associacao_id', associacaoId).order('nome', { ascending: true }),
+          supabaseClient.from('clientes').select('*').eq('associacao_id', associacaoId).order('nome', { ascending: true }),
+          supabaseClient.from('coletas').select('*').eq('associacao_id', associacaoId).order('data_coleta', { ascending: false }),
+          supabaseClient.from('horas_trabalhadas').select('*').eq('associacao_id', associacaoId).order('data_trabalho', { ascending: false }),
+          supabaseClient.from('vendas_triagem').select('*').eq('associacao_id', associacaoId).order('data_venda', { ascending: false }),
+          supabaseClient.from('recibos').select('*').eq('associacao_id', associacaoId).order('data_pagamento', { ascending: false }),
+          supabaseClient.from('mensalidades').select('*').eq('associacao_id', associacaoId),
+          supabaseClient.from('custos_operacionais').select('*').eq('associacao_id', associacaoId).order('data_custo', { ascending: false }),
+          supabaseClient.from('epis').select('*').eq('associacao_id', associacaoId).order('nome', { ascending: true }),
+          supabaseClient.from('epi_entregas').select('*').eq('associacao_id', associacaoId).order('data_entrega', { ascending: false }),
+          supabaseClient.from('treinamentos').select('*').eq('associacao_id', associacaoId).order('data_realizacao', { ascending: false })
+        ]);
+
+        const primeiroErro = [
+          rColabs.error, rMats.error, rClis.error, rColetas.error, rHoras.error,
+          rVendas.error, rRecibos.error, rMens.error, rCustos.error, rEpis.error, rEntregas.error, rTrein.error
+        ].filter(Boolean)[0];
+        if (primeiroErro) throw primeiroErro;
+
+        db.colaboradores = (rColabs.data || []).map(c => ({
+          id: c.id,
+          nome: c.nome,
+          apelido: c.apelido || '',
+          telefone: c.telefone || '',
+          isCatador: Boolean(c.is_catador),
+          isSeparador: Boolean(c.is_separador),
+          ativo: c.ativo !== false
+        }));
+
+        db.materiais = (rMats.data || []).map(m => ({
+          id: m.id,
+          nome: m.nome,
+          categoria: m.categoria,
+          precoKg: Number(m.preco_kg || 0),
+          corHex: m.cor_hex || '#3B93D4',
+          icone: m.icone || '♻️',
+          ativo: m.ativo !== false
+        }));
+
+        db.clientes = rClis.data || [];
+
+        db.coletas = (rColetas.data || []).map(c => ({
+          id: c.id,
+          colaboradorId: c.colaborador_id,
+          materialId: c.material_id,
+          pesoKg: Number(c.peso_kg || 0),
+          precoKg: Number(c.preco_kg || 0),
+          valorTotal: Number(c.valor_total || 0),
+          data: String(c.data_coleta || hojeISO()).split('T')[0],
+          pago: Boolean(c.pago),
+          reciboId: c.recibo_id
+        }));
+
+        db.horasTrabalhadas = (rHoras.data || []).map(h => ({
+          id: h.id,
+          colaboradorId: h.colaborador_id,
+          data: String(h.data_trabalho || hojeISO()).split('T')[0],
+          horas: Number(h.horas || 0),
+          observacao: h.observacao || '',
+          pago: Boolean(h.pago),
+          reciboId: h.recibo_id
+        }));
+
+        db.vendas = (rVendas.data || []).map(v => ({
+          id: v.id,
+          clienteId: v.cliente_id,
+          clienteNome: (rClis.data || []).find(cli => cli.id === v.cliente_id)?.nome || 'Comprador',
+          materialId: v.material_id,
+          pesoKg: Number(v.peso_kg || 0),
+          valorTotal: Number(v.valor_total || 0),
+          origem: v.origem || 'triagem_prefeitura',
+          rateado: Boolean(v.rateado),
+          data: String(v.data_venda || hojeISO()).split('T')[0]
+        }));
+
+        db.recibos = (rRecibos.data || []).map((r, idx, arr) => ({
+          id: r.id,
+          numero: `RV-${String(arr.length - idx).padStart(4, '0')}`,
+          colaboradorId: r.colaborador_id,
+          periodoDescricao: r.periodo_descricao || '',
+          totalColetas: Number(r.valor_coleta || 0),
+          valorRateio: Number(r.valor_triagem || 0),
+          mensalidadeDescontada: Number(r.desconto_mensalidade || 0),
+          valorLiquido: Number(r.valor_liquido || 0),
+          assinaturaBase64: r.assinatura_base64 || '',
+          data: String(r.data_pagamento || hojeISO()).split('T')[0]
+        }));
+
+        db.mensalidades = (rMens.data || []).filter(m => m.pago === true).map(m => ({
+          id: m.id,
+          colaboradorId: m.colaborador_id,
+          mesAno: m.mes_referencia,
+          valor: Number(m.valor || 0),
+          forma: m.forma_pagamento || 'PIX',
+          dataPagamento: String(m.data_pagamento || hojeISO()).split('T')[0]
+        }));
+
+        db.custos = (rCustos.data || []).map(c => ({
+          id: c.id,
+          descricao: c.descricao,
+          categoria: c.categoria || 'Outros',
+          valor: Number(c.valor || 0),
+          origem: c.origem, // 'proprios' | 'doacoes' | 'prefeitura'
+          data: String(c.data_custo || hojeISO()).split('T')[0]
+        }));
+
+        db.epis = (rEpis.data || []).map(e => ({
+          id: e.id,
+          nome: e.nome,
+          ca: e.ca_numero,
+          validadeCa: e.validade_ca,
+          vidaUtilDias: Number(e.vida_util_dias || 90),
+          estoque: Number(e.estoque || 0)
+        }));
+
+        db.entregasEpi = (rEntregas.data || []).map(ent => ({
+          id: ent.id,
+          colaboradorId: ent.colaborador_id,
+          epiId: ent.epi_id,
+          quantidade: Number(ent.quantidade || 1),
+          dataEntrega: ent.data_entrega,
+          dataVencimento: ent.data_proxima_troca,
+          assinaturaBase64: ent.assinatura_base64 || ''
+        }));
+
+        db.treinamentos = (rTrein.data || []).map(t => ({
+          id: t.id,
+          titulo: t.titulo,
+          instrutor: t.instrutor || '-',
+          data: t.data_realizacao,
+          validadeMeses: Number(t.validade_meses || 12),
+          participantes: t.participantes || ''
+        }));
+
+        ui.conectado = true;
+        ui.erroConexao = '';
+        atualizarStatusBadge();
+        renderizarTudo();
+        if (ui.colabModalId && !ui.sigDirty.pagSig) abrirFichaColaborador(ui.colabModalId, false);
+        piscarSyncBadge();
+        if (notificar) mostrarToast('Dados atualizados do Supabase!', 'success');
+      } catch (err) {
+        console.error('Erro ao conectar no Supabase:', err);
+        ui.conectado = false;
+        ui.erroConexao = err?.message || 'Não foi possível conectar ao Supabase.';
+        atualizarStatusBadge();
+        renderizarTudo();
+        if (notificar) mostrarToast(`Erro: ${ui.erroConexao}`, 'danger');
+      }
+    }
+
+    function agendarSyncRealtime() {
+      if (reloadTimer) clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => {
+        if (!ui.sigDirty.pagSig && !ui.sigDirty.epiSig) {
+          carregarDados(false);
+        }
+      }, 400);
+    }
+
+    function iniciarRealtimeSupabase() {
+      try {
+        if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
+        const tabelas = [
+          'associacoes', 'colaboradores', 'materiais', 'clientes',
+          'coletas', 'horas_trabalhadas', 'vendas_triagem', 'recibos',
+          'mensalidades', 'custos_operacionais', 'epis', 'epi_entregas', 'treinamentos'
+        ];
+        let canal = supabaseClient.channel('recicla-villa-pc-realtime');
+        tabelas.forEach(t => {
+          canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => agendarSyncRealtime());
+        });
+        canal.subscribe();
+        realtimeChannel = canal;
+      } catch (err) {
+        console.warn('Realtime indisponível:', err);
+      }
+    }
+
+    /* =========================================================================
+       2. HELPERS DE NEGÓCIO, BRANDING, TOASTS E MODAIS
+       ========================================================================= */
+    function getColab(id) { return db.colaboradores.find(c => String(c.id) === String(id)); }
+    function getMat(id) { return db.materiais.find(m => String(m.id) === String(id)); }
+    function getEpi(id) { return db.epis.find(e => String(e.id) === String(id)); }
+
+    function isVendaTriagem(v) { return v.origem === 'triagem_prefeitura'; }
+    function isVendaAberta(v) { return isVendaTriagem(v) && !v.rateado; }
+
+    function mensalidadePagaNoMes(colabId, mesAno) {
+      return db.mensalidades.some(m => String(m.colaboradorId) === String(colabId) && m.mesAno === mesAno);
+    }
+
+    function calcularRateioTriagem() {
+      const vendasAbertas = db.vendas.filter(isVendaAberta);
+      const bruto = vendasAbertas.reduce((s, v) => s + Number(v.valorTotal || 0), 0);
+      const fundoPct = Number(db.config.fundoAdminPercent || 0);
+      const liquido = bruto * (1 - fundoPct / 100);
+      const horasAbertas = db.horasTrabalhadas.filter(h => !h.pago);
+      const totalHoras = horasAbertas.reduce((s, h) => s + Number(h.horas || 0), 0);
+      return {
+        vendasAbertas,
+        bruto,
+        liquido,
+        totalHoras,
+        valorHora: totalHoras > 0 ? (liquido / totalHoras) : 0
+      };
+    }
+
+    function obterAlertasSST() {
+      const alertas = [];
+      db.epis.forEach(ep => {
+        const d = diasAte(ep.validadeCa);
+        if (d < 0) alertas.push({ sev: 'danger', tipo: 'CA Vencido', msg: `${ep.nome} (${ep.ca}) venceu há ${Math.abs(d)} dias.` });
+        else if (d <= 15) alertas.push({ sev: 'warning', tipo: 'CA Vencendo', msg: `${ep.nome} (${ep.ca}) vence em ${d} dias.` });
+      });
+      db.entregasEpi.forEach(ent => {
+        const d = diasAte(ent.dataVencimento);
+        const col = getColab(ent.colaboradorId);
+        const ep = getEpi(ent.epiId);
+        if (!col || !ep) return;
+        if (d < 0) alertas.push({ sev: 'danger', tipo: 'EPI Vencido', msg: `${col.nome} — ${ep.nome} com troca atrasada (${Math.abs(d)}d).` });
+        else if (d <= 15) alertas.push({ sev: 'warning', tipo: 'Troca Próxima', msg: `${col.nome} — ${ep.nome} vence em ${d} dias.` });
+      });
+      return alertas;
+    }
+
+    function calcularImpactoAmbiental(vendas) {
+      let papel = 0, plastico = 0, metal = 0, vidro = 0, totalKg = 0;
+      vendas.forEach(v => {
+        const m = getMat(v.materialId);
+        const p = Number(v.pesoKg) || 0;
+        totalKg += p;
+        if (!m) return;
+        if (m.categoria === 'Papel') papel += p;
+        else if (m.categoria === 'Plástico') plastico += p;
+        else if (m.categoria === 'Metal') metal += p;
+        else if (m.categoria === 'Vidro') vidro += p;
+      });
+      return {
+        totalKg,
+        arvores: Math.round(((papel / 1000) * 17) * 10) / 10,
+        aguaLitros: Math.round((papel * 26) + (plastico * 18) + (metal * 40) + (vidro * 5)),
+        co2Kg: Math.round((papel * 1.1) + (plastico * 1.8) + (metal * 4.5) + (vidro * 0.3)),
+        energiaKwh: Math.round((papel * 4.1) + (plastico * 5.7) + (metal * 14.0) + (vidro * 0.6))
+      };
+    }
+
+    function aplicarWhiteLabel() {
+      const c = db.config;
+      document.documentElement.style.setProperty('--primary', c.corPrimaria || '#3B93D4');
+      document.documentElement.style.setProperty('--secondary', c.corSecundaria || '#1A7542');
+      document.getElementById('brandNome').textContent = c.nome || 'Recicla Villa';
+      document.getElementById('brandSlogan').textContent = c.slogan || 'Reciclar para transformar';
+      document.title = `${c.nome || 'Recicla Villa'} — Sistema de Gestão Completa (PC)`;
+    }
+
+    function mostrarToast(msg, tipo = 'success') {
+      const host = document.getElementById('toastContainer');
+      const cores = { success: 'bg-emerald-600 text-white', info: 'bg-primary text-white', warning: 'bg-amber-500 text-white', danger: 'bg-red-600 text-white' };
+      const el = document.createElement('div');
+      el.className = `toast-anim pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg text-xs font-bold ${cores[tipo] || cores.info}`;
+      el.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${esc(msg)}</span>`;
+      host.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s ease'; setTimeout(() => el.remove(), 250); }, 3200);
+    }
+
+    let modalConfirmCb = null;
+    function abrirModal(titulo, bodyHtml, footerHtml, maxWidth = 'max-w-2xl') {
+      document.getElementById('modalDialog').className = `bg-white rounded-3xl shadow-2xl w-full ${maxWidth} max-h-[92vh] flex flex-col overflow-hidden border border-slate-100`;
+      document.getElementById('modalTitle').textContent = titulo;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFooter').innerHTML = footerHtml;
+      const m = document.getElementById('appModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function abrirConfirmacao(titulo, html, cb, btnLabel = 'Confirmar') {
+      modalConfirmCb = cb;
+      abrirModal(titulo, html, `
+        <button onclick="fecharModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Cancelar</button>
+        <button onclick="executarConfirmacao()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white">${btnLabel}</button>
+      `, 'max-w-md');
+    }
+
+    function executarConfirmacao() {
+      const fn = modalConfirmCb;
+      fecharModal();
+      if (typeof fn === 'function') fn();
+    }
+
+    function fecharModal() {
+      ui.colabModalId = null;
+      ui.sigDirty.pagSig = false;
+      const m = document.getElementById('appModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function excluirRegistro(tabelaSql, id, label) {
+      abrirConfirmacao(`Excluir ${label}`, `Deseja realmente excluir este registro de <strong>${esc(label)}</strong> no Supabase?`, async () => {
+        try {
+          const { error } = await supabaseClient.from(tabelaSql).delete().eq('id', id);
+          if (error) throw error;
+          await carregarDados(false);
+          mostrarToast(`${label} excluído!`, 'info');
+        } catch (err) {
+          console.error(err);
+          mostrarToast(`Erro ao excluir: ${err.message}`, 'danger');
+        }
+      });
+    }
+
+    /* =========================================================================
+       3. NAVEGAÇÃO E RENDERIZAÇÃO PRINCIPAL
+       ========================================================================= */
+    function toggleSidebar(abrir) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('mobileBackdrop');
+      if (abrir) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+      else { sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
+    }
+
+    function navegar(aba) {
+      ui.aba = aba;
+      toggleSidebar(false);
+      renderizarTudo();
+    }
+
+    function destruirGraficos() {
+      Object.values(ui.charts).forEach(c => { try { c.destroy(); } catch (e) {} });
+      ui.charts = {};
+    }
+
+    function renderizarTudo() {
+      aplicarWhiteLabel();
+      destruirGraficos();
+
+      const alertasSST = obterAlertasSST();
+      const b = document.getElementById('badgeSSTSidebar');
+      if (alertasSST.length > 0) { b.textContent = alertasSST.length; b.classList.remove('hidden'); }
+      else b.classList.add('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const ativo = btn.dataset.nav === ui.aba;
+        btn.className = ativo
+          ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-primary text-white shadow-sm transition'
+          : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition';
+        if (btn.dataset.nav !== 'sst') btn.classList.remove('justify-between');
+      });
+
+      const titulos = {
+        dashboard: ['Dashboard', 'Painel gerencial, impacto socioambiental e indicadores em tempo real'],
+        colaboradores: ['Colaboradores & Pesagens', 'Gestão organizada por colaborador com extrato, pagamento e recibo assinado'],
+        vendas: ['Triagem & Vendas (Clientes)', 'Vendas de materiais para compradores e cálculo do rateio da prefeitura'],
+        financeiro: ['Financeiro & Custos', 'Custos operacionais nas 3 origens: Custos Próprios, Doações e Prefeitura'],
+        mensalidades: ['Mensalidades', 'Controle mensal da taxa simbólica dos associados'],
+        sst: ['Segurança do Trabalho (SST)', 'EPIs, validade de CA, entregas assinadas e treinamentos'],
+        relatorios: ['Relatórios PDF', 'Relatório Gerencial e Relatório de Impacto para Captação de Doadores'],
+        config: ['Configurações (White-Label)', 'Personalização da marca, materiais (preço único), clientes e backup']
+      };
+      document.getElementById('pageTitle').textContent = titulos[ui.aba][0];
+      document.getElementById('pageSubtitle').textContent = titulos[ui.aba][1];
+
+      const main = document.getElementById('mainContent');
+      switch (ui.aba) {
+        case 'dashboard': renderDashboard(main); break;
+        case 'colaboradores': renderColaboradores(main); break;
+        case 'vendas': renderVendas(main); break;
+        case 'financeiro': renderFinanceiro(main); break;
+        case 'mensalidades': renderMensalidades(main); break;
+        case 'sst': renderSST(main); break;
+        case 'relatorios': renderRelatorios(main); break;
+        case 'config': renderConfig(main); break;
+      }
+    }
+
+    /* =========================================================================
+       4. ABA 1: DASHBOARD PRINCIPAL (COMPLETO, RICO E VISUALMENTE BONITO)
+       ========================================================================= */
+    function filtrarPorDashPeriodo(lista, campoData = 'data') {
+      const p = ui.dashPeriodo;
+      if (p === 'tudo') return lista;
+      const hoje = hojeISO();
+      if (p === 'hoje') return lista.filter(x => String(x[campoData] || '').startsWith(hoje));
+      if (p === '7d') return lista.filter(x => String(x[campoData] || '') >= hojeISO(-7));
+      if (p === '30d') return lista.filter(x => String(x[campoData] || '') >= hojeISO(-30));
+      if (p === 'mes') return lista.filter(x => String(x[campoData] || '').startsWith(mesAtualISO()));
+      return lista;
+    }
+
+    function renderDashboard(el) {
+      const vendasF = filtrarPorDashPeriodo(db.vendas);
+      const coletasF = filtrarPorDashPeriodo(db.coletas);
+      const custosF = filtrarPorDashPeriodo(db.custos);
+      const alertasSST = obterAlertasSST();
+      const rateio = calcularRateioTriagem();
+
+      const totalKgVendas = vendasF.reduce((s, v) => s + Number(v.pesoKg || 0), 0);
+      const totalKgColetas = coletasF.reduce((s, c) => s + Number(c.pesoKg || 0), 0);
+      const totalKg = totalKgVendas + totalKgColetas;
+      const totalTon = (totalKg / 1000).toFixed(2);
+      const totalVendas = vendasF.reduce((s, v) => s + Number(v.valorTotal || 0), 0);
+
+      const pendColetas = db.coletas.filter(c => !c.pago).reduce((s, c) => s + Number(c.valorTotal || 0), 0);
+      const saldoPendenteColabs = pendColetas + rateio.liquido;
+
+      const cProp = custosF.filter(c => c.origem === 'proprios').reduce((s, c) => s + Number(c.valor || 0), 0);
+      const cDoa = custosF.filter(c => c.origem === 'doacoes').reduce((s, c) => s + Number(c.valor || 0), 0);
+      const cPref = custosF.filter(c => c.origem === 'prefeitura').reduce((s, c) => s + Number(c.valor || 0), 0);
+      const totalCustos = cProp + cDoa + cPref;
+      const caixaLiquido = totalVendas - totalCustos;
+
+      const impacto = calcularImpactoAmbiental([...vendasF, ...coletasF]);
+      const ultimosRecibos = db.recibos.slice(0, 5);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          ${ui.erroConexao ? `
+            <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm flex items-center justify-between gap-3">
+              <div><strong>Erro ao conectar no Supabase:</strong> ${esc(ui.erroConexao)}</div>
+              <button onclick="carregarDados(true)" class="px-3.5 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold shrink-0">Tentar novamente</button>
+            </div>
+          ` : ''}
+
+          <!-- 1. BANNER DE BOAS-VINDAS & SELETOR DE PERÍODO -->
+          <div class="rounded-3xl p-6 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4" style="background: linear-gradient(135deg, #2D2A6E 0%, var(--primary) 100%);">
+            <div class="space-y-1">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span> Sincronizado na Nuvem com App Fácil & Site
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${esc(db.config.nome)}</h2>
+              <p class="text-sm text-white/80">${esc(db.config.slogan)} • Gestão transparente de reciclagem e renda</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 bg-black/20 p-1.5 rounded-2xl border border-white/15 self-start lg:self-center">
+              ${[['hoje', 'Hoje'], ['7d', '7 dias'], ['30d', '30 dias'], ['mes', 'Mês Atual'], ['tudo', 'Tudo']].map(([k, lbl]) => `
+                <button onclick="ui.dashPeriodo='${k}';renderizarTudo()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${ui.dashPeriodo === k ? 'bg-white text-accent shadow-sm' : 'text-white/80 hover:text-white'}">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 2. FAIXA DE ALERTAS INTELIGENTES DE SST -->
+          ${alertasSST.length > 0 ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              ${alertasSST.slice(0, 3).map(a => `
+                <div onclick="navegar('sst')" class="cursor-pointer p-3.5 rounded-2xl border flex items-center gap-3 shadow-xs hover:shadow-md transition ${a.sev === 'danger' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900'}">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${a.sev === 'danger' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-700'}">
+                    <i class="fa-solid ${a.sev === 'danger' ? 'fa-triangle-exclamation' : 'fa-helmet-safety'} text-lg"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold uppercase">${esc(a.tipo)}</div>
+                    <div class="text-xs truncate">${esc(a.msg)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <!-- 3. 4 CARDS DE KPI PRINCIPAIS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase text-slate-400">Peso Total Reciclado</span>
+                <span class="w-10 h-10 rounded-2xl bg-sky-50 text-primary flex items-center justify-center text-lg"><i class="fa-solid fa-recycle"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold text-slate-900">${formatarKg(totalKg)}</div>
+              <div class="text-xs text-primary font-semibold mt-1">${totalTon} toneladas recuperadas</div>
+            </div>
+
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase text-slate-400">Faturamento de Vendas</span>
+                <span class="w-10 h-10 rounded-2xl bg-emerald-50 text-secondary flex items-center justify-center text-lg"><i class="fa-solid fa-arrow-trend-up"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold text-secondary">${formatarMoeda(totalVendas)}</div>
+              <div class="text-xs text-slate-500 mt-1">${vendasF.length} lote(s) vendido(s) no período</div>
+            </div>
+
+            <div onclick="navegar('colaboradores')" class="cursor-pointer bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs hover:border-primary hover:shadow-md transition">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase text-slate-400">Saldo Pendente Colaboradores</span>
+                <span class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold text-accent">${formatarMoeda(saldoPendenteColabs)}</div>
+              <div class="text-xs text-slate-500 mt-1">Coletas: ${formatarMoeda(pendColetas)} • Triagem: ${formatarMoeda(rateio.liquido)}</div>
+            </div>
+
+            <div onclick="navegar('financeiro')" class="cursor-pointer bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs hover:border-primary hover:shadow-md transition">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase text-slate-400">Caixa Líquido / Custos</span>
+                <span class="w-10 h-10 rounded-2xl bg-indigo-50 text-accent flex items-center justify-center text-lg"><i class="fa-solid fa-landmark"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold ${caixaLiquido >= 0 ? 'text-slate-900' : 'text-danger-brand'}">${formatarMoeda(caixaLiquido)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Custos: <strong class="text-danger-brand">${formatarMoeda(totalCustos)}</strong> (Próprios/Doações/Pref.)</div>
+            </div>
+          </div>
+
+          <!-- 4. PAINEL DE IMPACTO AMBIENTAL (VERDE RECICLA) -->
+          <div class="rounded-3xl p-6 text-white shadow-md" style="background: linear-gradient(135deg, var(--secondary) 0%, #0f5132 100%);">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-200 flex items-center gap-1.5">
+                  <i class="fa-solid fa-leaf"></i> Impacto Ambiental Positivo em Tempo Real
+                </div>
+                <h3 class="text-xl font-extrabold mt-0.5">Resultados que comprovam o valor da reciclagem</h3>
+              </div>
+              <button onclick="navegar('relatorios')" class="self-start sm:self-center px-4 py-2 rounded-xl bg-white text-secondary text-xs font-extrabold hover:bg-emerald-50 transition shadow-xs">
+                Gerar PDF para Doadores <i class="fa-solid fa-arrow-right ml-1"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-4 border border-white/15 flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-400/20 flex items-center justify-center text-2xl text-emerald-200"><i class="fa-solid fa-tree"></i></div>
+                <div>
+                  <div class="text-2xl font-extrabold">${impacto.arvores.toLocaleString('pt-BR')}</div>
+                  <div class="text-xs text-emerald-100">Árvores Poupadas</div>
+                </div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-4 border border-white/15 flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-sky-400/20 flex items-center justify-center text-2xl text-sky-200"><i class="fa-solid fa-droplet"></i></div>
+                <div>
+                  <div class="text-2xl font-extrabold">${impacto.aguaLitros.toLocaleString('pt-BR')} L</div>
+                  <div class="text-xs text-emerald-100">Água Economizada</div>
+                </div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-4 border border-white/15 flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-yellow-400/20 flex items-center justify-center text-2xl text-yellow-200"><i class="fa-solid fa-cloud"></i></div>
+                <div>
+                  <div class="text-2xl font-extrabold">${impacto.co2Kg.toLocaleString('pt-BR')} kg</div>
+                  <div class="text-xs text-emerald-100">CO₂ Evitado</div>
+                </div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-4 border border-white/15 flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-amber-400/20 flex items-center justify-center text-2xl text-amber-200"><i class="fa-solid fa-bolt"></i></div>
+                <div>
+                  <div class="text-2xl font-extrabold">${impacto.energiaKwh.toLocaleString('pt-BR')} kWh</div>
+                  <div class="text-xs text-emerald-100">Energia Economizada</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. GRID DE 4 GRÁFICOS INTERATIVOS (CHART.JS) -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs lg:col-span-2">
+              <h3 class="font-extrabold text-slate-800 text-sm">Top Materiais Mais Reciclados (kg)</h3>
+              <p class="text-xs text-slate-400 mb-4">Volume total recuperado por tipo de material</p>
+              <div class="h-64"><canvas id="chartMateriais"></canvas></div>
+            </div>
+
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+              <h3 class="font-extrabold text-slate-800 text-sm">Custos Operacionais por Origem</h3>
+              <p class="text-xs text-slate-400 mb-4">Custos Próprios vs Doações vs Prefeitura</p>
+              <div class="h-64"><canvas id="chartCustos"></canvas></div>
+            </div>
+
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+              <h3 class="font-extrabold text-slate-800 text-sm">Colaboradores Mais Ativos</h3>
+              <p class="text-xs text-slate-400 mb-4">Kg coletados + horas trabalhadas na triagem</p>
+              <div class="h-64"><canvas id="chartColabs"></canvas></div>
+            </div>
+
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs lg:col-span-2">
+              <h3 class="font-extrabold text-slate-800 text-sm">Evolução de Vendas (R$)</h3>
+              <p class="text-xs text-slate-400 mb-4">Faturamento por data de comercialização</p>
+              <div class="h-64"><canvas id="chartEvolucao"></canvas></div>
+            </div>
+          </div>
+
+          <!-- 6. TABELA RÁPIDA DE ÚLTIMOS RECIBOS ASSINADOS -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-extrabold text-slate-800 text-sm">Últimos Recibos Assinados</h3>
+                <p class="text-xs text-slate-400">Sincronizados em tempo real entre o PC e o App Fácil</p>
+              </div>
+              <button onclick="navegar('colaboradores')" class="text-xs font-bold text-primary hover:underline">Ver colaboradores →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3">Data</th>
+                    <th class="px-5 py-3">Colaborador</th>
+                    <th class="px-5 py-3">Composição</th>
+                    <th class="px-5 py-3 text-right">Valor Líquido</th>
+                    <th class="px-5 py-3 text-center">Assinatura</th>
+                    <th class="px-5 py-3 text-right">Ação</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${ultimosRecibos.length === 0
+                    ? `<tr><td colspan="6" class="px-5 py-6 text-center text-xs text-slate-400">Nenhum recibo emitido ainda.</td></tr>`
+                    : ultimosRecibos.map(r => `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-3 text-xs font-semibold text-slate-600">${formatarDataBR(r.data)}</td>
+                        <td class="px-5 py-3 font-bold text-slate-800">${esc(getColab(r.colaboradorId)?.nome || '-')}</td>
+                        <td class="px-5 py-3 text-xs text-slate-500">Coletas: ${formatarMoeda(r.totalColetas)} • Triagem: ${formatarMoeda(r.valorRateio)}</td>
+                        <td class="px-5 py-3 text-right font-extrabold text-secondary">${formatarMoeda(r.valorLiquido)}</td>
+                        <td class="px-5 py-3 text-center">
+                          ${r.assinaturaBase64
+                            ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i>Assinado</span>`
+                            : `<span class="text-xs text-slate-400">-</span>`}
+                        </td>
+                        <td class="px-5 py-3 text-right">
+                          <button onclick="abrirModalVerRecibo('${r.id}')" class="px-3 py-1.5 rounded-xl bg-sky-50 text-primary text-xs font-bold hover:bg-sky-100">Ver Recibo</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      initDashboardCharts(vendasF, coletasF, cProp, cDoa, cPref);
+    }
+
+    function initDashboardCharts(vendasF, coletasF, cProp, cDoa, cPref) {
+      const matMap = {};
+      [...vendasF, ...coletasF].forEach(v => {
+        const nome = getMat(v.materialId)?.nome || 'Outros';
+        matMap[nome] = (matMap[nome] || 0) + Number(v.pesoKg || 0);
+      });
+      ui.charts.mat = new Chart(document.getElementById('chartMateriais'), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(matMap),
+          datasets: [{ label: 'Peso (kg)', data: Object.values(matMap), backgroundColor: [db.config.corPrimaria, '#1A7542', '#2D2A6E', '#EBD015', '#E3262E', '#0ea5e9'], borderRadius: 10 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      ui.charts.custos = new Chart(document.getElementById('chartCustos'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Custos Próprios', 'Doações', 'Prefeitura'],
+          datasets: [{ data: [cProp, cDoa, cPref], backgroundColor: ['#2D2A6E', '#1A7542', db.config.corPrimaria || '#3B93D4'], borderWidth: 2, borderColor: '#ffffff' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      });
+
+      const colLabels = [], colKg = [], colHrs = [];
+      db.colaboradores.forEach(col => {
+        const kg = coletasF.filter(c => String(c.colaboradorId) === String(col.id)).reduce((s, c) => s + Number(c.pesoKg || 0), 0);
+        const hr = db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id)).reduce((s, h) => s + Number(h.horas || 0), 0);
+        if (kg > 0 || hr > 0) { colLabels.push(col.apelido || col.nome.split(' ')[0]); colKg.push(kg); colHrs.push(hr); }
+      });
+      ui.charts.colabs = new Chart(document.getElementById('chartColabs'), {
+        type: 'bar',
+        data: {
+          labels: colLabels,
+          datasets: [
+            { label: 'Kg Coletados', data: colKg, backgroundColor: '#1A7542', borderRadius: 6 },
+            { label: 'Horas Triagem', data: colHrs, backgroundColor: db.config.corPrimaria || '#3B93D4', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      const evoMap = {};
+      [...vendasF].sort((a, b) => String(a.data).localeCompare(String(b.data))).forEach(v => {
+        const k = formatarDataBR(v.data);
+        evoMap[k] = (evoMap[k] || 0) + Number(v.valorTotal || 0);
+      });
+      ui.charts.evo = new Chart(document.getElementById('chartEvolucao'), {
+        type: 'line',
+        data: {
+          labels: Object.keys(evoMap),
+          datasets: [{
+            label: 'Faturamento (R$)',
+            data: Object.values(evoMap),
+            borderColor: db.config.corPrimaria || '#3B93D4',
+            backgroundColor: 'rgba(59, 147, 212, 0.14)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 5,
+            pointBackgroundColor: '#2D2A6E'
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    /* =========================================================================
+       5. ABA 2: COLABORADORES & PESAGENS (FLUXO ORGANIZADO POR COLABORADOR)
+       ========================================================================= */
+    function renderColaboradores(el) {
+      const rateio = calcularRateioTriagem();
+      const mesAtual = mesAtualISO();
+      const termo = (ui.buscaColab || '').trim().toLowerCase();
+
+      const lista = db.colaboradores
+        .map(col => {
+          const coletasPend = db.coletas.filter(c => String(c.colaboradorId) === String(col.id) && !c.pago);
+          const kgPend = coletasPend.reduce((s, c) => s + Number(c.pesoKg || 0), 0);
+          const valColetas = coletasPend.reduce((s, c) => s + Number(c.valorTotal || 0), 0);
+          const horasPend = db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id) && !h.pago).reduce((s, h) => s + Number(h.horas || 0), 0);
+          const valRateio = horasPend * rateio.valorHora;
+          const saldo = valColetas + valRateio;
+          const mensPaga = mensalidadePagaNoMes(col.id, mesAtual);
+          return { col, kgPend, valColetas, horasPend, valRateio, saldo, mensPaga };
+        })
+        .filter(item => {
+          if (termo && !`${item.col.nome} ${item.col.apelido}`.toLowerCase().includes(termo)) return false;
+          if (ui.filtroColab === 'catadores') return item.col.isCatador;
+          if (ui.filtroColab === 'separadores') return item.col.isSeparador;
+          if (ui.filtroColab === 'saldo') return item.saldo > 0;
+          return true;
+        });
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 flex-1">
+              <div class="relative flex-1 min-w-[220px]">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-xs"></i>
+                <input type="text" value="${esc(ui.buscaColab)}" oninput="ui.buscaColab=this.value;renderColaboradores(document.getElementById('mainContent'))" placeholder="Buscar colaborador..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-primary" />
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['todos', 'Todos'], ['catadores', 'Catadores'], ['separadores', 'Separadores'], ['saldo', 'Com Saldo Pendente']].map(([k, lbl]) => `
+                  <button onclick="ui.filtroColab='${k}';renderizarTudo()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${ui.filtroColab === k ? 'bg-accent text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <button onclick="abrirModalNovoColaborador()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-bold shadow-xs hover:opacity-90">
+              <i class="fa-solid fa-user-plus"></i> Novo Colaborador
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${lista.map(({ col, kgPend, horasPend, saldo, mensPaga }) => `
+              <div onclick="abrirFichaColaborador('${col.id}')" class="cursor-pointer bg-white p-5 rounded-3xl border border-slate-200 shadow-xs hover:border-primary hover:shadow-md transition flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="font-extrabold text-slate-900 text-base truncate">${esc(col.nome)}</h3>
+                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                      ${col.isCatador ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">Catador</span>` : ''}
+                      ${col.isSeparador ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Separador</span>` : ''}
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${mensPaga ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                    ${mensPaga ? '✓ Mens. Paga' : 'Mens. Aberta'}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div class="text-slate-400 font-semibold">Pendente</div>
+                    <div class="text-sm font-extrabold text-slate-800 mt-0.5">${formatarKg(kgPend)}</div>
+                    ${col.isSeparador ? `<div class="text-[11px] text-indigo-600 font-semibold">+ ${horasPend}h triagem</div>` : ''}
+                  </div>
+                  <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                    <div class="text-emerald-700 font-semibold">Saldo a Pagar</div>
+                    <div class="text-lg font-extrabold text-secondary mt-0.5">${formatarMoeda(saldo)}</div>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs font-bold text-primary">
+                  <span>Abrir ficha, pesagens e recibos</span>
+                  <i class="fa-solid fa-chevron-right"></i>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function abrirModalNovoColaborador(editId = null) {
+      const c = editId ? getColab(editId) : null;
+      abrirModal(
+        c ? 'Editar Colaborador' : 'Novo Colaborador',
+        `
+          <form id="formColab" onsubmit="salvarColaborador(event, '${editId || ''}')" class="space-y-4">
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">Nome Completo *</label><input id="fcNome" required value="${esc(c?.nome || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Apelido</label><input id="fcApelido" value="${esc(c?.apelido || '')}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">WhatsApp (c/ DDD)</label><input id="fcTel" value="${esc(c?.telefone || '')}" placeholder="38999998888" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <label class="flex items-center gap-2 text-sm cursor-pointer"><input id="fcCat" type="checkbox" ${c ? (c.isCatador ? 'checked' : '') : 'checked'} class="w-4 h-4 accent-sky-600" /><span><strong>Catador</strong> (recebe por peso coletado)</span></label>
+              <label class="flex items-center gap-2 text-sm cursor-pointer"><input id="fcSep" type="checkbox" ${c?.isSeparador ? 'checked' : ''} class="w-4 h-4 accent-indigo-600" /><span><strong>Separador</strong> (rateio por horas/prefeitura)</span></label>
+            </div>
+          </form>
+        `,
+        `
+          <button onclick="fecharModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Cancelar</button>
+          <button onclick="document.getElementById('formColab').requestSubmit()" class="px-5 py-2 rounded-xl text-xs font-bold bg-primary text-white">Salvar</button>
+        `,
+        'max-w-md'
+      );
+    }
+
+    async function salvarColaborador(e, editId) {
+      e.preventDefault();
+      const is_catador = document.getElementById('fcCat').checked;
+      const is_separador = document.getElementById('fcSep').checked;
+      if (!is_catador && !is_separador) { mostrarToast('Marque ao menos uma função.', 'warning'); return; }
+      const payload = {
+        associacao_id: associacaoId,
+        nome: document.getElementById('fcNome').value.trim(),
+        apelido: document.getElementById('fcApelido').value.trim() || null,
+        telefone: document.getElementById('fcTel').value.trim() || null,
+        is_catador,
+        is_separador,
+        ativo: true
+      };
+      try {
+        const res = editId
+          ? await supabaseClient.from('colaboradores').update(payload).eq('id', editId)
+          : await supabaseClient.from('colaboradores').insert(payload);
+        if (res.error) throw res.error;
+        fecharModal();
+        await carregarDados(false);
+        mostrarToast('Colaborador salvo no Supabase!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    function abrirFichaColaborador(colabId, resetTab = true) {
+      const col = getColab(colabId);
+      if (!col) return;
+      ui.colabModalId = colabId;
+      if (resetTab) ui.colabModalTab = 'extrato';
+
+      const ini = ui.colabPeriodoIni;
+      const fim = ui.colabPeriodoFim;
+      const inRange = d => (!ini || d >= ini) && (!fim || d <= fim);
+
+      const coletasF = db.coletas.filter(c => String(c.colaboradorId) === String(col.id) && inRange(c.data));
+      const coletasPend = coletasF.filter(c => !c.pago);
+      const valColetasPend = coletasPend.reduce((s, c) => s + Number(c.valorTotal || 0), 0);
+
+      const horasF = db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id) && inRange(h.data));
+      const horasPend = horasF.filter(h => !h.pago).reduce((s, h) => s + Number(h.horas || 0), 0);
+      const rateio = calcularRateioTriagem();
+      const valTriagem = Math.round(horasPend * rateio.valorHora * 100) / 100;
+
+      const recibosColab = db.recibos.filter(r => String(r.colaboradorId) === String(col.id));
+      const temSaldo = valColetasPend > 0 || horasPend > 0;
+
+      const bodyHtml = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+            <div>
+              <div class="font-extrabold text-slate-900 text-base">${esc(col.nome)} ${col.apelido ? `<span class="text-xs text-slate-500">(${esc(col.apelido)})</span>` : ''}</div>
+              <div class="text-xs text-slate-500">${col.isCatador ? 'Catador' : ''} ${col.isCatador && col.isSeparador ? '•' : ''} ${col.isSeparador ? 'Separador' : ''}</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="abrirModalNovoColaborador('${col.id}')" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button onclick="abrirModalLancarPesagem('${col.id}')" class="px-3.5 py-2 rounded-xl bg-secondary text-white text-xs font-extrabold shadow-xs hover:opacity-90">
+                <i class="fa-solid fa-plus mr-1"></i> Lançar Pesagem
+              </button>
+              ${col.isSeparador ? `
+                <button onclick="abrirModalLancarHoras('${col.id}')" class="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-extrabold shadow-xs hover:opacity-90">
+                  <i class="fa-solid fa-clock mr-1"></i> Lançar Horas
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <div class="flex gap-1.5">
+              <button onclick="ui.colabModalTab='extrato';abrirFichaColaborador('${col.id}', false)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${ui.colabModalTab === 'extrato' ? 'bg-accent text-white' : 'bg-slate-100 text-slate-600'}">Extrato (${coletasF.length})</button>
+              <button onclick="ui.colabModalTab='recibos';abrirFichaColaborador('${col.id}', false)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${ui.colabModalTab === 'recibos' ? 'bg-accent text-white' : 'bg-slate-100 text-slate-600'}">Recibos Assinados (${recibosColab.length})</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <input type="date" value="${ini}" onchange="ui.colabPeriodoIni=this.value;abrirFichaColaborador('${col.id}', false)" class="px-2 py-1 rounded-lg border border-slate-200" />
+              <span>até</span>
+              <input type="date" value="${fim}" onchange="ui.colabPeriodoFim=this.value;abrirFichaColaborador('${col.id}', false)" class="px-2 py-1 rounded-lg border border-slate-200" />
+            </div>
+          </div>
+
+          ${ui.colabModalTab === 'extrato' ? `
+            <div class="space-y-3">
+              ${coletasF.length === 0
+                ? `<div class="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-400">Nenhuma pesagem registrada neste período.</div>`
+                : `<div class="border border-slate-200 rounded-2xl overflow-hidden">
+                     <table class="w-full text-xs text-left">
+                       <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                         <tr><th class="px-3 py-2">Data</th><th class="px-3 py-2">Material</th><th class="px-3 py-2 text-right">Peso</th><th class="px-3 py-2 text-right">Valor</th><th class="px-3 py-2 text-center">Status</th></tr>
+                       </thead>
+                       <tbody class="divide-y divide-slate-100">
+                         ${coletasF.map(c => `
+                           <tr>
+                             <td class="px-3 py-2">${formatarDataBR(c.data)}</td>
+                             <td class="px-3 py-2 font-bold text-slate-800">${esc(getMat(c.materialId)?.nome || '-')}</td>
+                             <td class="px-3 py-2 text-right">${formatarKg(c.pesoKg)}</td>
+                             <td class="px-3 py-2 text-right font-bold text-secondary">${formatarMoeda(c.valorTotal)}</td>
+                             <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.pago ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${c.pago ? 'Pago' : 'Pendente'}</span></td>
+                           </tr>
+                         `).join('')}
+                       </tbody>
+                     </table>
+                   </div>`}
+
+              ${col.isSeparador ? `
+                <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-between text-xs">
+                  <div><strong class="text-accent">Horas Trabalhadas (Triagem):</strong> ${horasPend}h pendentes × ${formatarMoeda(rateio.valorHora)}/h</div>
+                  <div class="text-base font-extrabold text-accent">${formatarMoeda(valTriagem)}</div>
+                </div>
+              ` : ''}
+
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold uppercase text-emerald-800">Total Pendente a Pagar</div>
+                  <div class="text-[11px] text-emerald-700">Coletas: ${formatarMoeda(valColetasPend)} + Triagem: ${formatarMoeda(valTriagem)}</div>
+                </div>
+                <div class="text-xl font-extrabold text-secondary">${formatarMoeda(valColetasPend + valTriagem)}</div>
+              </div>
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${recibosColab.length === 0
+                ? `<div class="p-5 rounded-2xl bg-slate-50 text-center text-xs text-slate-400">Nenhum recibo emitido para este colaborador.</div>`
+                : recibosColab.map(r => `
+                  <div class="p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-slate-800 text-sm">Recibo ${esc(r.numero)} — ${formatarDataBR(r.data)}</div>
+                      <div class="text-xs text-slate-500">Valor Líquido: <strong class="text-secondary">${formatarMoeda(r.valorLiquido)}</strong></div>
+                    </div>
+                    <button onclick="abrirModalVerRecibo('${r.id}')" class="px-3.5 py-2 rounded-xl bg-sky-50 text-primary text-xs font-bold border border-sky-200">Ver Recibo & Assinatura</button>
+                  </div>
+                `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+
+      abrirModal(`Ficha do Colaborador — ${col.nome}`, bodyHtml, `
+        <button onclick="fecharModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Fechar</button>
+        ${temSaldo ? `<button onclick="abrirModalPagamento('${col.id}')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-secondary text-white shadow-sm"><i class="fa-solid fa-signature mr-1.5"></i> Realizar Pagamento / Gerar Recibo</button>` : ''}
+      `, 'max-w-3xl');
+    }
+
+    function abrirModalLancarPesagem(colabId) {
+      const col = getColab(colabId);
+      abrirModal(`+ Lançar Pesagem — ${col?.nome || ''}`, `
+        <form id="formPes" onsubmit="salvarPesagem(event, '${colabId}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Material (Preço Único/kg) *</label>
+            <select id="pMat" required onchange="calcPes()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+              ${db.materiais.map(m => `<option value="${m.id}">${esc(m.nome)} — ${formatarMoeda(m.precoKg)}/kg</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">Peso (kg) *</label><input id="pPeso" type="number" step="0.1" min="0.1" required oninput="calcPes()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-lg font-extrabold" /></div>
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">Data *</label><input id="pData" type="date" required value="${hojeISO()}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex justify-between items-center">
+            <span class="text-xs font-bold text-emerald-800">Valor Calculado:</span>
+            <span id="pTotal" class="text-lg font-extrabold text-secondary">R$ 0,00</span>
+          </div>
+        </form>
+      `, `
+        <button onclick="abrirFichaColaborador('${colabId}', false)" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Voltar</button>
+        <button onclick="document.getElementById('formPes').requestSubmit()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-secondary text-white">Salvar Pesagem</button>
+      `, 'max-w-md');
+    }
+
+    function calcPes() {
+      const m = getMat(document.getElementById('pMat')?.value);
+      const p = parseFloat(document.getElementById('pPeso')?.value) || 0;
+      const el = document.getElementById('pTotal');
+      if (el) el.textContent = formatarMoeda(m ? p * Number(m.precoKg) : 0);
+    }
+
+    async function salvarPesagem(e, colabId) {
+      e.preventDefault();
+      const matId = document.getElementById('pMat').value;
+      const mat = getMat(matId);
+      const pesoKg = parseFloat(document.getElementById('pPeso').value) || 0;
+      const data = document.getElementById('pData').value;
+      if (!mat || pesoKg <= 0) return;
+
+      const precoKg = Number(mat.precoKg);
+      const valorTotal = Math.round(pesoKg * precoKg * 100) / 100;
+      try {
+        const { error } = await supabaseClient.from('coletas').insert({
+          associacao_id: associacaoId,
+          colaborador_id: colabId,
+          material_id: matId,
+          peso_kg: pesoKg,
+          preco_kg: precoKg,
+          valor_total: valorTotal,
+          data_coleta: new Date(data + 'T12:00:00').toISOString(),
+          pago: false
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        abrirFichaColaborador(colabId, false);
+        mostrarToast(`Pesagem salva: ${formatarKg(pesoKg)} (${formatarMoeda(valorTotal)})`, 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    function abrirModalLancarHoras(colabId) {
+      const col = getColab(colabId);
+      abrirModal(`+ Lançar Horas — ${col?.nome || ''}`, `
+        <form id="formHrs" onsubmit="salvarHorasModal(event, '${colabId}')" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">Horas *</label><input id="hVal" type="number" step="0.5" min="0.5" required value="8" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-lg font-extrabold" /></div>
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">Data *</label><input id="hDt" type="date" required value="${hojeISO()}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+          </div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Observação</label><input id="hObs" placeholder="Ex: Triagem caminhão prefeitura" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+        </form>
+      `, `
+        <button onclick="abrirFichaColaborador('${colabId}', false)" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Voltar</button>
+        <button onclick="document.getElementById('formHrs').requestSubmit()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-primary text-white">Salvar Horas</button>
+      `, 'max-w-sm');
+    }
+
+    async function salvarHorasModal(e, colabId) {
+      e.preventDefault();
+      const horas = parseFloat(document.getElementById('hVal').value) || 0;
+      const data = document.getElementById('hDt').value;
+      const obs = document.getElementById('hObs').value.trim() || 'Lançado no Sistema PC';
+      if (horas <= 0) return;
+      try {
+        const { error } = await supabaseClient.from('horas_trabalhadas').insert({
+          associacao_id: associacaoId,
+          colaborador_id: colabId,
+          data_trabalho: data,
+          horas,
+          observacao: obs,
+          pago: false
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        abrirFichaColaborador(colabId, false);
+        mostrarToast(`${horas}h registradas!`, 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    function abrirModalPagamento(colabId) {
+      const col = getColab(colabId);
+      if (!col) return;
+      const coletasPend = db.coletas.filter(c => String(c.colaboradorId) === String(col.id) && !c.pago);
+      const totColetas = Math.round(coletasPend.reduce((s, c) => s + Number(c.valorTotal || 0), 0) * 100) / 100;
+      const horasPend = db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id) && !h.pago);
+      const totHoras = horasPend.reduce((s, h) => s + Number(h.horas || 0), 0);
+      const rateio = calcularRateioTriagem();
+      const valRateio = Math.round(totHoras * rateio.valorHora * 100) / 100;
+      const bruto = Math.round((totColetas + valRateio) * 100) / 100;
+
+      const mesAtual = mesAtualISO();
+      const jaPagou = mensalidadePagaNoMes(col.id, mesAtual);
+      const valMens = Number(db.config.mensalidadeValor || 20);
+      ui.sigDirty.pagSig = false;
+
+      abrirModal(`Realizar Pagamento & Recibo — ${col.nome}`, `
+        <div class="space-y-4">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+            <div class="flex justify-between"><span>Coletas Individuais (${coletasPend.length} itens):</span><strong>${formatarMoeda(totColetas)}</strong></div>
+            <div class="flex justify-between"><span>Rateio Triagem (${totHoras}h × ${formatarMoeda(rateio.valorHora)}/h):</span><strong>${formatarMoeda(valRateio)}</strong></div>
+            <div class="pt-2 border-t border-slate-200">
+              ${jaPagou
+                ? `<div class="text-emerald-700 font-bold"><i class="fa-solid fa-check-circle mr-1"></i> Mensalidade (${mesAtual}) já quitada.</div>`
+                : `<label class="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border border-amber-200 font-bold text-amber-900 cursor-pointer">
+                     <span>Descontar Mensalidade Simbólica (${formatarMoeda(valMens)})</span>
+                     <input id="chkMens" type="checkbox" checked onchange="atualizarLiq(${bruto}, ${valMens})" class="w-4 h-4 accent-amber-600" />
+                   </label>`}
+            </div>
+            <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-base">
+              <span class="font-extrabold text-accent">VALOR LÍQUIDO:</span>
+              <span id="lblLiq" class="font-extrabold text-secondary">${formatarMoeda(jaPagou ? bruto : Math.max(0, bruto - valMens))}</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between mb-1">
+              <label class="text-xs font-bold text-slate-600">Assinatura Digital do Colaborador *</label>
+              <button type="button" onclick="limparCanvas('pagSig')" class="text-xs font-bold text-red-600 hover:underline">Limpar</button>
+            </div>
+            <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-white overflow-hidden">
+              <canvas id="pagSig" class="sig-canvas w-full h-36 block"></canvas>
+            </div>
+          </div>
+        </div>
+      `, `
+        <button onclick="abrirFichaColaborador('${col.id}', false)" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Voltar</button>
+        <button onclick="confirmarPagamento('${col.id}')" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-secondary text-white">Confirmar Pagamento & Gerar Recibo</button>
+      `, 'max-w-lg');
+
+      setTimeout(() => inicializarCanvas('pagSig'), 60);
+    }
+
+    function atualizarLiq(bruto, valMens) {
+      const desc = document.getElementById('chkMens')?.checked ? Math.min(valMens, bruto) : 0;
+      document.getElementById('lblLiq').textContent = formatarMoeda(Math.max(0, bruto - desc));
+    }
+
+    async function confirmarPagamento(colabId) {
+      const col = getColab(colabId);
+      if (!col) return;
+      const coletasPend = db.coletas.filter(c => String(c.colaboradorId) === String(col.id) && !c.pago);
+      const totalColetas = Math.round(coletasPend.reduce((s, c) => s + Number(c.valorTotal || 0), 0) * 100) / 100;
+      const horasPend = db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id) && !h.pago);
+      const totalHoras = horasPend.reduce((s, h) => s + Number(h.horas || 0), 0);
+      const rateio = calcularRateioTriagem();
+      const valorRateio = Math.round(totalHoras * rateio.valorHora * 100) / 100;
+
+      const bruto = Math.round((totalColetas + valorRateio) * 100) / 100;
+      const valMens = Number(db.config.mensalidadeValor || 20);
+      const desc = document.getElementById('chkMens')?.checked ? Math.min(valMens, bruto) : 0;
+      const valorLiquido = Math.round((bruto - desc) * 100) / 100;
+      const canvas = document.getElementById('pagSig');
+      const assinaturaBase64 = ui.sigDirty.pagSig && canvas ? canvas.toDataURL('image/png') : '';
+
+      try {
+        const { data: recCriado, error: errRec } = await supabaseClient
+          .from('recibos')
+          .insert({
+            associacao_id: associacaoId,
+            colaborador_id: col.id,
+            periodo_descricao: `Fechamento PC ${formatarDataBR(hojeISO())}`,
+            valor_coleta: totalColetas,
+            valor_triagem: valorRateio,
+            desconto_mensalidade: desc,
+            valor_liquido: valorLiquido,
+            assinatura_base64: assinaturaBase64
+          })
+          .select()
+          .single();
+        if (errRec) throw errRec;
+
+        if (coletasPend.length > 0) {
+          const { error: errC } = await supabaseClient
+            .from('coletas')
+            .update({ pago: true, recibo_id: recCriado.id })
+            .in('id', coletasPend.map(c => c.id));
+          if (errC) throw errC;
+        }
+
+        if (horasPend.length > 0) {
+          const { error: errH } = await supabaseClient
+            .from('horas_trabalhadas')
+            .update({ pago: true, recibo_id: recCriado.id })
+            .in('id', horasPend.map(h => h.id));
+          if (errH) throw errH;
+        }
+
+        if (desc > 0) {
+          const { error: errM } = await supabaseClient
+            .from('mensalidades')
+            .upsert({
+              associacao_id: associacaoId,
+              colaborador_id: col.id,
+              mes_referencia: mesAtualISO(),
+              valor: desc,
+              pago: true,
+              forma_pagamento: 'Desconto Recibo',
+              data_pagamento: new Date().toISOString()
+            }, { onConflict: 'colaborador_id,mes_referencia' });
+          if (errM) throw errM;
+        }
+
+        // Se não restarem horas pendentes na associação, marca vendas de triagem como rateadas
+        const horasRestantes = db.horasTrabalhadas.filter(h => !h.pago && String(h.colaboradorId) !== String(col.id));
+        if (horasPend.length > 0 && horasRestantes.length === 0 && rateio.vendasAbertas.length > 0) {
+          await supabaseClient.from('vendas_triagem').update({ rateado: true }).in('id', rateio.vendasAbertas.map(v => v.id));
+        }
+
+        ui.sigDirty.pagSig = false;
+        await carregarDados(false);
+        abrirModalVerRecibo(recCriado.id);
+        mostrarToast('Recibo gerado e sincronizado no Supabase!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro ao gerar recibo: ${err.message}`, 'danger');
+      }
+    }
+
+    function abrirModalVerRecibo(recId) {
+      const r = db.recibos.find(x => String(x.id) === String(recId));
+      if (!r) return;
+      const nome = getColab(r.colaboradorId)?.nome || '-';
+      abrirModal(`Recibo ${r.numero} — ${nome}`, `
+        <div id="printReciboArea" class="space-y-4">
+          <div class="p-4 rounded-2xl bg-accent text-white text-center">
+            <div class="font-extrabold text-base">${esc(db.config.nome)}</div>
+            <div class="text-xs text-white/80">${esc(db.config.slogan)}</div>
+            <div class="text-xs font-bold text-yellow-300 mt-1">RECIBO ${esc(r.numero)} • ${formatarDataBR(r.data)}</div>
+          </div>
+          <div class="text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <strong>Colaborador:</strong> ${esc(nome)} ${r.periodoDescricao ? `• ${esc(r.periodoDescricao)}` : ''}
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-1">
+            <div class="flex justify-between"><span>Total Coletas:</span><strong>${formatarMoeda(r.totalColetas)}</strong></div>
+            <div class="flex justify-between"><span>Rateio Triagem:</span><strong>${formatarMoeda(r.valorRateio)}</strong></div>
+            <div class="flex justify-between text-amber-800"><span>Mensalidade Descontada:</span><strong>-${formatarMoeda(r.mensalidadeDescontada)}</strong></div>
+            <div class="pt-2 border-t border-emerald-200 flex justify-between text-base font-extrabold text-secondary">
+              <span>VALOR LÍQUIDO PAGO:</span><span>${formatarMoeda(r.valorLiquido)}</span>
+            </div>
+          </div>
+          <div class="p-3 rounded-2xl border border-slate-200 bg-white text-center">
+            <div class="text-[11px] font-bold uppercase text-slate-400 mb-1.5">Assinatura Digital</div>
+            ${r.assinaturaBase64 ? `<img src="${r.assinaturaBase64}" class="max-h-28 mx-auto object-contain" />` : `<div class="text-xs text-slate-400 py-3">Sem assinatura</div>`}
+          </div>
+        </div>
+      `, `
+        <button onclick="fecharModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Fechar</button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl text-xs font-bold bg-accent text-white"><i class="fa-solid fa-print mr-1"></i> Imprimir</button>
+        <button onclick="enviarReciboWhatsApp('${r.id}')" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white"><i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp</button>
+      `, 'max-w-lg');
+    }
+
+    function enviarReciboWhatsApp(recId) {
+      const r = db.recibos.find(x => String(x.id) === String(recId));
+      if (!r) return;
+      const col = getColab(r.colaboradorId);
+      let tel = (col?.telefone || '').replace(/\D/g, '');
+      if (tel.length === 10 || tel.length === 11) tel = '55' + tel;
+      const msg = `*${db.config.nome} — Recibo ${r.numero}*\nColaborador: *${col?.nome || '-'}*\nData: ${formatarDataBR(r.data)}\nColetas: ${formatarMoeda(r.totalColetas)}\nTriagem: ${formatarMoeda(r.valorRateio)}\nMensalidade: -${formatarMoeda(r.mensalidadeDescontada)}\n*LÍQUIDO PAGO: ${formatarMoeda(r.valorLiquido)}*`;
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+
+    /* =========================================================================
+       6. ABA 3: TRIAGEM & VENDAS (CLIENTES)
+       ========================================================================= */
+    function renderVendas(el) {
+      const rateio = calcularRateioTriagem();
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="p-5 rounded-3xl bg-accent text-white flex flex-wrap items-center justify-between gap-4 shadow-md">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-sky-200 font-bold">Rateio dos Separadores (Triagem Prefeitura)</div>
+              <div class="text-lg font-extrabold mt-0.5">Vendas em aberto: ${formatarMoeda(rateio.liquido)} ÷ ${rateio.totalHoras}h trabalhadas</div>
+            </div>
+            <div class="bg-white/15 px-4 py-2.5 rounded-2xl border border-white/20 text-right">
+              <div class="text-[11px] text-white/80">Valor Atual da Hora</div>
+              <div class="text-xl font-extrabold text-yellow-300">${formatarMoeda(rateio.valorHora)} / hora</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onsubmit="salvarVenda(event)" class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5 h-fit">
+              <h3 class="font-extrabold text-slate-800">Registrar Venda p/ Cliente</h3>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Cliente Comprador</label>
+                <select id="vCli" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="">(Avulso / Sem cadastro)</option>
+                  ${db.clientes.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Material (Preço Único) *</label>
+                <select id="vMat" onchange="calcVenda()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                  ${db.materiais.map(m => `<option value="${m.id}">${esc(m.nome)} (${formatarMoeda(m.precoKg)}/kg)</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Peso (kg) *</label><input id="vPeso" type="number" step="0.1" min="0.1" required oninput="calcVenda()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Valor (R$) *</label><input id="vVal" type="number" step="0.01" required class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-sm font-extrabold text-secondary" /></div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Origem *</label>
+                  <select id="vOrig" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-semibold">
+                    <option value="triagem_prefeitura">Triagem Prefeitura</option>
+                    <option value="coleta_individual">Coleta Individual</option>
+                  </select>
+                </div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Data *</label><input id="vDt" type="date" required value="${hojeISO()}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" /></div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-secondary text-white font-extrabold text-sm">Salvar Venda</button>
+            </form>
+
+            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                    <tr><th class="px-4 py-3">Data / Cliente</th><th class="px-4 py-3">Material & Peso</th><th class="px-4 py-3">Origem / Rateio</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3"></th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${db.vendas.map(v => `
+                      <tr>
+                        <td class="px-4 py-3"><div class="font-bold text-slate-800">${esc(v.clienteNome)}</div><div class="text-xs text-slate-400">${formatarDataBR(v.data)}</div></td>
+                        <td class="px-4 py-3">${esc(getMat(v.materialId)?.nome || '-')} <div class="text-xs font-bold text-primary">${formatarKg(v.pesoKg)}</div></td>
+                        <td class="px-4 py-3">
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isVendaTriagem(v) ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">${isVendaTriagem(v) ? 'Triagem Prefeitura' : 'Coleta Individual'}</span>
+                          ${isVendaTriagem(v) ? `<div class="text-[10px] font-bold mt-0.5 ${v.rateado ? 'text-emerald-600' : 'text-amber-600'}">${v.rateado ? '✓ Rateado' : '● Aguardando rateio'}</div>` : ''}
+                        </td>
+                        <td class="px-4 py-3 text-right font-extrabold text-secondary">${formatarMoeda(v.valorTotal)}</td>
+                        <td class="px-4 py-3 text-right"><button onclick="excluirRegistro('vendas_triagem','${v.id}','venda')" class="p-1.5 text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function calcVenda() {
+      const m = getMat(document.getElementById('vMat')?.value);
+      const p = parseFloat(document.getElementById('vPeso')?.value) || 0;
+      if (m && p > 0) document.getElementById('vVal').value = (p * Number(m.precoKg)).toFixed(2);
+    }
+
+    async function salvarVenda(e) {
+      e.preventDefault();
+      try {
+        const { error } = await supabaseClient.from('vendas_triagem').insert({
+          associacao_id: associacaoId,
+          cliente_id: document.getElementById('vCli').value || null,
+          material_id: document.getElementById('vMat').value || null,
+          peso_kg: parseFloat(document.getElementById('vPeso').value) || 0,
+          valor_total: parseFloat(document.getElementById('vVal').value) || 0,
+          origem: document.getElementById('vOrig').value,
+          rateado: false,
+          data_venda: new Date(document.getElementById('vDt').value + 'T12:00:00').toISOString()
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast('Venda registrada no Supabase!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    /* =========================================================================
+       7. ABA 4: FINANCEIRO & CUSTOS (3 ORIGENS OBRIGATÓRIAS)
+       ========================================================================= */
+    function renderFinanceiro(el) {
+      const cProp = db.custos.filter(c => c.origem === 'proprios').reduce((s, c) => s + Number(c.valor || 0), 0);
+      const cDoa = db.custos.filter(c => c.origem === 'doacoes').reduce((s, c) => s + Number(c.valor || 0), 0);
+      const cPref = db.custos.filter(c => c.origem === 'prefeitura').reduce((s, c) => s + Number(c.valor || 0), 0);
+
+      const lista = ui.filtroOrigemCusto === 'todos' ? db.custos : db.custos.filter(c => c.origem === ui.filtroOrigemCusto);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-3xl border-l-4 border-l-[#2D2A6E] border border-slate-200"><div class="text-xs font-bold uppercase text-slate-400">Custos Próprios</div><div class="text-2xl font-extrabold text-accent mt-1">${formatarMoeda(cProp)}</div></div>
+            <div class="bg-white p-5 rounded-3xl border-l-4 border-l-[#1A7542] border border-slate-200"><div class="text-xs font-bold uppercase text-slate-400">Doações</div><div class="text-2xl font-extrabold text-secondary mt-1">${formatarMoeda(cDoa)}</div></div>
+            <div class="bg-white p-5 rounded-3xl border-l-4 border-l-[#3B93D4] border border-slate-200"><div class="text-xs font-bold uppercase text-slate-400">Prefeitura</div><div class="text-2xl font-extrabold text-primary mt-1">${formatarMoeda(cPref)}</div></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onsubmit="salvarCusto(event)" class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3.5 h-fit">
+              <h3 class="font-extrabold text-slate-800">Lançar Custo Operacional</h3>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Descrição *</label><input id="cuDesc" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Categoria *</label><select id="cuCat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"><option>Energia</option><option>Água</option><option>Manutenção</option><option>EPI</option><option>Alimentação</option><option>Combustível</option><option>Campanha</option><option>Outros</option></select></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Data *</label><input id="cuDt" type="date" required value="${hojeISO()}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              </div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Valor (R$) *</label><input id="cuVal" type="number" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Origem do Pagamento *</label>
+                <select id="cuOrig" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-bold">
+                  <option value="proprios">Custos Próprios</option>
+                  <option value="doacoes">Doações</option>
+                  <option value="prefeitura">Prefeitura</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-primary text-white font-extrabold text-sm">Salvar Custo</button>
+            </form>
+
+            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+              <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-slate-800 text-sm">Despesas Registradas</span>
+                <div class="flex flex-wrap gap-1.5">
+                  ${[['todos', 'Todas'], ['proprios', 'Custos Próprios'], ['doacoes', 'Doações'], ['prefeitura', 'Prefeitura']].map(([o, lbl]) => `
+                    <button onclick="ui.filtroOrigemCusto='${o}';renderizarTudo()" class="px-3 py-1 rounded-xl text-xs font-bold ${ui.filtroOrigemCusto === o ? 'bg-accent text-white' : 'bg-slate-100 text-slate-600'}">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                    <tr><th class="px-4 py-3">Data / Descrição</th><th class="px-4 py-3">Categoria</th><th class="px-4 py-3">Origem</th><th class="px-4 py-3 text-right">Valor</th><th class="px-4 py-3"></th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${lista.map(c => `
+                      <tr>
+                        <td class="px-4 py-3"><div class="font-bold text-slate-800">${esc(c.descricao)}</div><div class="text-xs text-slate-400">${formatarDataBR(c.data)}</div></td>
+                        <td class="px-4 py-3 text-xs font-semibold text-slate-600">${esc(c.categoria)}</td>
+                        <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${esc(labelOrigemCusto(c.origem))}</span></td>
+                        <td class="px-4 py-3 text-right font-extrabold text-danger-brand">${formatarMoeda(c.valor)}</td>
+                        <td class="px-4 py-3 text-right"><button onclick="excluirRegistro('custos_operacionais','${c.id}','custo')" class="p-1.5 text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function salvarCusto(e) {
+      e.preventDefault();
+      try {
+        const { error } = await supabaseClient.from('custos_operacionais').insert({
+          associacao_id: associacaoId,
+          descricao: document.getElementById('cuDesc').value.trim(),
+          categoria: document.getElementById('cuCat').value,
+          valor: parseFloat(document.getElementById('cuVal').value) || 0,
+          origem: document.getElementById('cuOrig').value,
+          data_custo: document.getElementById('cuDt').value
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast('Custo operacional salvo!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    /* =========================================================================
+       8. ABA 5: MENSALIDADES (TAXA SIMBÓLICA R$ 20,00)
+       ========================================================================= */
+    function renderMensalidades(el) {
+      const mes = ui.mesMensalidade;
+      const valMens = Number(db.config.mensalidadeValor || 20);
+      const pagasMes = db.mensalidades.filter(m => m.mesAno === mes);
+      const totalArrecadado = pagasMes.reduce((s, m) => s + Number(m.valor || 0), 0);
+
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="font-extrabold text-slate-800">Controle de Mensalidade Simbólica (${formatarMoeda(valMens)}/mês)</h3>
+              <p class="text-xs text-slate-500">Arrecadado em <strong>${mes}</strong>: <strong class="text-secondary">${formatarMoeda(totalArrecadado)}</strong> (${pagasMes.length} de ${db.colaboradores.length} associados)</p>
+            </div>
+            <input type="month" value="${mes}" onchange="ui.mesMensalidade=this.value;renderizarTudo()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold" />
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr><th class="px-5 py-3">Colaborador</th><th class="px-5 py-3">Status (${mes})</th><th class="px-5 py-3">Forma / Data</th><th class="px-5 py-3 text-right">Ação</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${db.colaboradores.map(col => {
+                  const pg = pagasMes.find(m => String(m.colaboradorId) === String(col.id));
+                  return `
+                    <tr>
+                      <td class="px-5 py-3 font-bold text-slate-800">${esc(col.nome)}</td>
+                      <td class="px-5 py-3">${pg ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">✓ Pago</span>` : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Em aberto</span>`}</td>
+                      <td class="px-5 py-3 text-xs text-slate-500">${pg ? `${esc(pg.forma)} • ${formatarDataBR(pg.dataPagamento)}` : '-'}</td>
+                      <td class="px-5 py-3 text-right">
+                        ${pg
+                          ? `<button onclick="excluirRegistro('mensalidades','${pg.id}','mensalidade')" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Estornar</button>`
+                          : `<div class="inline-flex gap-1.5">
+                               <button onclick="darBaixaMensalidade('${col.id}', 'PIX')" class="px-3 py-1.5 rounded-xl bg-secondary text-white text-xs font-bold">Baixa PIX</button>
+                               <button onclick="darBaixaMensalidade('${col.id}', 'Dinheiro')" class="px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold">Dinheiro</button>
+                             </div>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function darBaixaMensalidade(colabId, forma) {
+      try {
+        const { error } = await supabaseClient.from('mensalidades').upsert({
+          associacao_id: associacaoId,
+          colaborador_id: colabId,
+          mes_referencia: ui.mesMensalidade,
+          valor: Number(db.config.mensalidadeValor || 20),
+          pago: true,
+          forma_pagamento: forma,
+          data_pagamento: new Date().toISOString()
+        }, { onConflict: 'colaborador_id,mes_referencia' });
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast(`Mensalidade quitada via ${forma}!`, 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    /* =========================================================================
+       9. ABA 6: SEGURANÇA DO TRABALHO (SST)
+       ========================================================================= */
+    function renderSST(el) {
+      const sub = ui.sstSub;
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 w-fit">
+            <button onclick="ui.sstSub='epis';renderizarTudo()" class="px-4 py-2 rounded-xl text-sm font-bold ${sub === 'epis' ? 'bg-primary text-white' : 'text-slate-600'}">Cadastro de EPIs (${db.epis.length})</button>
+            <button onclick="ui.sstSub='entregas';renderizarTudo()" class="px-4 py-2 rounded-xl text-sm font-bold ${sub === 'entregas' ? 'bg-primary text-white' : 'text-slate-600'}">Entregas & Trocas (${db.entregasEpi.length})</button>
+            <button onclick="ui.sstSub='treinamentos';renderizarTudo()" class="px-4 py-2 rounded-xl text-sm font-bold ${sub === 'treinamentos' ? 'bg-primary text-white' : 'text-slate-600'}">Treinamentos (${db.treinamentos.length})</button>
+          </div>
+          <div id="sstArea"></div>
+        </div>
+      `;
+      const area = document.getElementById('sstArea');
+      if (sub === 'epis') {
+        area.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onsubmit="salvarEpi(event)" class="bg-white p-5 rounded-3xl border border-slate-200 space-y-3.5 h-fit">
+              <h3 class="font-extrabold text-slate-800">Novo EPI</h3>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Nome do EPI *</label><input id="eNome" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">CA *</label><input id="eCa" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Estoque</label><input id="eEst" type="number" min="0" value="10" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Validade CA *</label><input id="eVal" type="date" required value="${hojeISO(180)}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Vida Útil (dias)</label><input id="eVida" type="number" min="1" value="30" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-primary text-white font-extrabold text-sm">Salvar EPI</button>
+            </form>
+            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                  <tr><th class="px-4 py-3">EPI / CA</th><th class="px-4 py-3">Validade CA</th><th class="px-4 py-3">Vida Útil</th><th class="px-4 py-3">Estoque</th><th class="px-4 py-3"></th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.epis.map(ep => {
+                    const d = diasAte(ep.validadeCa);
+                    return `<tr><td class="px-4 py-3 font-bold">${esc(ep.nome)}<div class="text-xs text-slate-400 font-normal">${esc(ep.ca)}</div></td><td class="px-4 py-3 text-xs">${formatarDataBR(ep.validadeCa)} <span class="px-2 py-0.5 rounded-full font-bold ${d < 0 ? 'bg-red-100 text-red-700' : (d <= 15 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700')}">${d < 0 ? 'Vencido' : 'Válido'}</span></td><td class="px-4 py-3">${ep.vidaUtilDias}d</td><td class="px-4 py-3 font-bold">${ep.estoque}</td><td class="px-4 py-3 text-right"><button onclick="excluirRegistro('epis','${ep.id}','EPI')" class="p-1.5 text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (sub === 'entregas') {
+        ui.sigDirty.epiSig = false;
+        area.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onsubmit="salvarEntregaEpi(event)" class="bg-white p-5 rounded-3xl border border-slate-200 space-y-3.5 h-fit">
+              <h3 class="font-extrabold text-slate-800">Entregar / Trocar EPI</h3>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Colaborador *</label><select id="enCol" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">${db.colaboradores.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">EPI *</label><select id="enEpi" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">${db.epis.map(ep => `<option value="${ep.id}">${esc(ep.nome)} (${esc(ep.ca)})</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Data Entrega *</label><input id="enDt" type="date" required value="${hojeISO()}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div>
+                <div class="flex justify-between mb-1"><label class="text-xs font-bold text-slate-600">Assinatura</label><button type="button" onclick="limparCanvas('epiSig')" class="text-xs font-bold text-red-600">Limpar</button></div>
+                <div class="rounded-xl border-2 border-dashed border-slate-300 bg-white overflow-hidden"><canvas id="epiSig" class="sig-canvas w-full h-28 block"></canvas></div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-primary text-white font-extrabold text-sm">Registrar Entrega</button>
+            </form>
+            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                  <tr><th class="px-4 py-3">Colaborador / EPI</th><th class="px-4 py-3">Entrega → Próxima Troca</th><th class="px-4 py-3">Assinatura</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.entregasEpi.map(ent => {
+                    const d = diasAte(ent.dataVencimento);
+                    return `<tr><td class="px-4 py-3 font-bold">${esc(getColab(ent.colaboradorId)?.nome || '-')}<div class="text-xs text-slate-400 font-normal">${esc(getEpi(ent.epiId)?.nome || '-')}</div></td><td class="px-4 py-3 text-xs">${formatarDataBR(ent.dataEntrega)} → <strong>${formatarDataBR(ent.dataVencimento)}</strong> <span class="px-2 py-0.5 rounded-full font-bold ${d < 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${d < 0 ? 'Vencido' : 'Em dia'}</span></td><td class="px-4 py-3">${ent.assinaturaBase64 ? `<img src="${ent.assinaturaBase64}" class="h-8 border border-slate-200 rounded bg-white p-0.5" />` : '-'}</td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        setTimeout(() => inicializarCanvas('epiSig'), 50);
+      } else {
+        area.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onsubmit="salvarTreinamento(event)" class="bg-white p-5 rounded-3xl border border-slate-200 space-y-3.5 h-fit">
+              <h3 class="font-extrabold text-slate-800">Novo Treinamento</h3>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Título / NR *</label><input id="tTit" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Instrutor *</label><input id="tInst" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Data *</label><input id="tDt" type="date" required value="${hojeISO()}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Validade (meses)</label><input id="tMes" type="number" min="1" value="12" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              </div>
+              <div class="max-h-36 overflow-y-auto border border-slate-200 rounded-xl p-2.5 space-y-1 bg-slate-50">
+                ${db.colaboradores.map(c => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" name="tPart" value="${esc(c.nome)}" class="accent-sky-600" /><span>${esc(c.nome)}</span></label>`).join('')}
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-primary text-white font-extrabold text-sm">Salvar Treinamento</button>
+            </form>
+            <div class="lg:col-span-2 space-y-3">
+              ${db.treinamentos.map(t => `
+                <div class="bg-white p-4 rounded-3xl border border-slate-200 flex justify-between items-start gap-3">
+                  <div>
+                    <div class="font-bold text-slate-800">${esc(t.titulo)}</div>
+                    <div class="text-xs text-slate-500">Instrutor: ${esc(t.instrutor)} • Data: ${formatarDataBR(t.data)} • Validade: ${t.validadeMeses} meses</div>
+                    <div class="text-xs text-slate-600 mt-2"><strong>Participantes:</strong> ${esc(t.participantes || '-')}</div>
+                  </div>
+                  <button onclick="excluirRegistro('treinamentos','${t.id}','treinamento')" class="p-1.5 text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    async function salvarEpi(e) {
+      e.preventDefault();
+      try {
+        const { error } = await supabaseClient.from('epis').insert({
+          associacao_id: associacaoId,
+          nome: document.getElementById('eNome').value.trim(),
+          ca_numero: document.getElementById('eCa').value.trim(),
+          validade_ca: document.getElementById('eVal').value,
+          vida_util_dias: parseInt(document.getElementById('eVida').value, 10) || 30,
+          estoque: parseInt(document.getElementById('eEst').value, 10) || 0
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast('EPI cadastrado no Supabase!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    async function salvarEntregaEpi(e) {
+      e.preventDefault();
+      const epiId = document.getElementById('enEpi').value;
+      const ep = getEpi(epiId);
+      const dt = document.getElementById('enDt').value;
+      const canvas = document.getElementById('epiSig');
+      const sig = ui.sigDirty.epiSig && canvas ? canvas.toDataURL('image/png') : '';
+      try {
+        const { error } = await supabaseClient.from('epi_entregas').insert({
+          associacao_id: associacaoId,
+          colaborador_id: document.getElementById('enCol').value,
+          epi_id: epiId,
+          quantidade: 1,
+          data_entrega: dt,
+          data_proxima_troca: somarDiasISO(dt, ep?.vidaUtilDias || 30),
+          assinatura_base64: sig
+        });
+        if (error) throw error;
+        if (ep && ep.estoque > 0) {
+          await supabaseClient.from('epis').update({ estoque: ep.estoque - 1 }).eq('id', epiId);
+        }
+        ui.sigDirty.epiSig = false;
+        await carregarDados(false);
+        mostrarToast('Entrega de EPI registrada!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    async function salvarTreinamento(e) {
+      e.preventDefault();
+      const nomes = Array.from(document.querySelectorAll('input[name="tPart"]:checked')).map(x => x.value).join(', ');
+      try {
+        const { error } = await supabaseClient.from('treinamentos').insert({
+          associacao_id: associacaoId,
+          titulo: document.getElementById('tTit').value.trim(),
+          instrutor: document.getElementById('tInst').value.trim(),
+          data_realizacao: document.getElementById('tDt').value,
+          validade_meses: parseInt(document.getElementById('tMes').value, 10) || 12,
+          participantes: nomes
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast('Treinamento salvo!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    /* =========================================================================
+       10. ABA 7: RELATÓRIOS PDF (GERENCIAL & CAPTAÇÃO DE DOADORES)
+       ========================================================================= */
+    function renderRelatorios(el) {
+      const vendas = db.vendas.filter(v => (!ui.relIni || v.data >= ui.relIni) && (!ui.relFim || v.data <= ui.relFim));
+      const coletas = db.coletas.filter(c => (!ui.relIni || c.data >= ui.relIni) && (!ui.relFim || c.data <= ui.relFim));
+      const imp = calcularImpactoAmbiental([...vendas, ...coletas]);
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-wrap items-end justify-between gap-4">
+            <div class="flex flex-wrap gap-3">
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Data Início</label><input type="date" value="${ui.relIni}" onchange="ui.relIni=this.value;renderizarTudo()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Data Fim</label><input type="date" value="${ui.relFim}" onchange="ui.relFim=this.value;renderizarTudo()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="gerarPDF('gerencial')" class="px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-extrabold"><i class="fa-solid fa-file-pdf mr-1.5"></i> PDF Gerencial</button>
+              <button onclick="gerarPDF('doadores')" class="px-4 py-2.5 rounded-xl bg-secondary text-white text-sm font-extrabold"><i class="fa-solid fa-heart mr-1.5"></i> PDF Captação de Doadores</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-3xl border border-slate-200"><div class="text-xs font-bold text-slate-400 uppercase">Árvores Poupadas</div><div class="text-2xl font-extrabold text-secondary mt-1">${imp.arvores}</div></div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200"><div class="text-xs font-bold text-slate-400 uppercase">Água Economizada</div><div class="text-2xl font-extrabold text-primary mt-1">${imp.aguaLitros.toLocaleString('pt-BR')} L</div></div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200"><div class="text-xs font-bold text-slate-400 uppercase">CO₂ Evitado</div><div class="text-2xl font-extrabold text-accent mt-1">${imp.co2Kg.toLocaleString('pt-BR')} kg</div></div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200"><div class="text-xs font-bold text-slate-400 uppercase">Energia Poupada</div><div class="text-2xl font-extrabold text-amber-600 mt-1">${imp.energiaKwh.toLocaleString('pt-BR')} kWh</div></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function gerarPDF(tipo) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const vendas = db.vendas.filter(v => (!ui.relIni || v.data >= ui.relIni) && (!ui.relFim || v.data <= ui.relFim));
+      const coletas = db.coletas.filter(c => (!ui.relIni || c.data >= ui.relIni) && (!ui.relFim || c.data <= ui.relFim));
+      const custos = db.custos.filter(c => (!ui.relIni || c.data >= ui.relIni) && (!ui.relFim || c.data <= ui.relFim));
+      const imp = calcularImpactoAmbiental([...vendas, ...coletas]);
+      const totFat = vendas.reduce((s, v) => s + Number(v.valorTotal || 0), 0);
+      const cProp = custos.filter(c => c.origem === 'proprios').reduce((s, c) => s + Number(c.valor || 0), 0);
+      const cDoa = custos.filter(c => c.origem === 'doacoes').reduce((s, c) => s + Number(c.valor || 0), 0);
+      const cPref = custos.filter(c => c.origem === 'prefeitura').reduce((s, c) => s + Number(c.valor || 0), 0);
+
+      doc.setFillColor(45, 42, 110);
+      doc.rect(0, 0, 210, 30, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16);
+      doc.text(`${db.config.nome} — ${tipo === 'doadores' ? 'Relatório de Impacto para Doadores' : 'Relatório Gerencial'}`, 14, 15);
+      doc.setFontSize(9.5);
+      doc.text(`${db.config.slogan} | Emitido em ${formatarDataBR(hojeISO())}`, 14, 23);
+
+      if (tipo === 'doadores') {
+        doc.autoTable({
+          startY: 38,
+          head: [['Indicador de Impacto Socioambiental', 'Resultado Alcançado']],
+          body: [
+            ['Resíduos Desviados de Aterros', formatarKg(imp.totalKg)],
+            ['Colaboradores / Famílias Beneficiadas', `${db.colaboradores.length} associados`],
+            ['Árvores Adultas Poupadas', `${imp.arvores} árvores`],
+            ['Água Economizada', `${imp.aguaLitros.toLocaleString('pt-BR')} litros`],
+            ['CO2 Evitado', `${imp.co2Kg.toLocaleString('pt-BR')} kg`],
+            ['Energia Elétrica Economizada', `${imp.energiaKwh.toLocaleString('pt-BR')} kWh`]
+          ],
+          headStyles: { fillColor: [26, 117, 66] }
+        });
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 10,
+          head: [['Transparência de Recursos (Origem)', 'Valor Aplicado']],
+          body: [
+            ['Custos Próprios', formatarMoeda(cProp)],
+            ['Doações de Apoiadores', formatarMoeda(cDoa)],
+            ['Apoio da Prefeitura', formatarMoeda(cPref)]
+          ],
+          headStyles: { fillColor: [59, 147, 212] }
+        });
+      } else {
+        doc.autoTable({
+          startY: 38,
+          head: [['Data', 'Cliente', 'Material', 'Peso', 'Valor']],
+          body: vendas.map(v => [formatarDataBR(v.data), v.clienteNome, getMat(v.materialId)?.nome || '-', formatarKg(v.pesoKg), formatarMoeda(v.valorTotal)]),
+          headStyles: { fillColor: [59, 147, 212] }
+        });
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 10,
+          head: [['Resumo Financeiro', 'Valor']],
+          body: [
+            ['Faturamento Bruto', formatarMoeda(totFat)],
+            ['Custos Próprios', formatarMoeda(cProp)],
+            ['Custos via Doações', formatarMoeda(cDoa)],
+            ['Custos via Prefeitura', formatarMoeda(cPref)]
+          ]
+        });
+      }
+      doc.save(`Recicla_Villa_${tipo}_${hojeISO()}.pdf`);
+      mostrarToast('PDF gerado com sucesso!', 'success');
+    }
+
+    /* =========================================================================
+       11. ABA 8: CONFIGURAÇÕES (WHITE-LABEL, MATERIAIS, CLIENTES E BACKUP)
+       ========================================================================= */
+    function renderConfig(el) {
+      const sub = ui.cfgSub;
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 w-fit">
+            <button onclick="ui.cfgSub='whitelabel';renderizarTudo()" class="px-4 py-2 rounded-xl text-sm font-bold ${sub === 'whitelabel' ? 'bg-primary text-white' : 'text-slate-600'}">White-Label</button>
+            <button onclick="ui.cfgSub='materiais';renderizarTudo()" class="px-4 py-2 rounded-xl text-sm font-bold ${sub === 'materiais' ? 'bg-primary text-white' : 'text-slate-600'}">Materiais (${db.materiais.length})</button>
+            <button onclick="ui.cfgSub='clientes';renderizarTudo()" class="px-4 py-2 rounded-xl text-sm font-bold ${sub === 'clientes' ? 'bg-primary text-white' : 'text-slate-600'}">Clientes (${db.clientes.length})</button>
+            <button onclick="ui.cfgSub='backup';renderizarTudo()" class="px-4 py-2 rounded-xl text-sm font-bold ${sub === 'backup' ? 'bg-primary text-white' : 'text-slate-600'}">Exportar JSON</button>
+          </div>
+          <div id="cfgArea"></div>
+        </div>
+      `;
+      const area = document.getElementById('cfgArea');
+      if (sub === 'whitelabel') {
+        area.innerHTML = `
+          <form onsubmit="salvarConfig(event)" class="max-w-xl bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">Nome da Associação *</label><input id="cgNome" required value="${esc(db.config.nome)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">Slogan</label><input id="cgSlogan" value="${esc(db.config.slogan)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">WhatsApp Oficial (com 55 + DDD)</label><input id="cgZap" value="${esc(db.config.whatsapp)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Cor Principal</label><input id="cgCor" type="color" value="${db.config.corPrimaria}" class="w-full h-11 rounded-xl border border-slate-200 p-1 cursor-pointer" /></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Mensalidade (R$)</label><input id="cgMens" type="number" step="0.50" min="0" value="${Number(db.config.mensalidadeValor || 20).toFixed(2)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">% Fundo Admin</label><input id="cgFundo" type="number" step="0.5" min="0" max="50" value="${Number(db.config.fundoAdminPercent || 0)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+            </div>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-primary text-white font-extrabold text-sm">Salvar no Supabase</button>
+          </form>
+        `;
+      } else if (sub === 'materiais') {
+        area.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onsubmit="salvarMat(event)" class="bg-white p-5 rounded-3xl border border-slate-200 space-y-3.5 h-fit">
+              <h3 class="font-extrabold text-slate-800">Novo Material (Preço Único)</h3>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Nome *</label><input id="mNome" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Categoria *</label><select id="mCat" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"><option>Papel</option><option>Plástico</option><option>Metal</option><option>Vidro</option><option>Outros</option></select></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Cor no App</label><input id="mCor" type="color" value="#2563EB" class="w-full h-10 rounded-xl border border-slate-200 p-1" /></div>
+              </div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Preço Único (R$/kg) *</label><input id="mPre" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-primary text-white font-extrabold text-sm">Cadastrar Material</button>
+            </form>
+            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200"><tr><th class="px-4 py-3">Material</th><th class="px-4 py-3">Categoria</th><th class="px-4 py-3 text-right">Preço/kg</th><th class="px-4 py-3"></th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.materiais.map(m => `<tr><td class="px-4 py-3 font-bold">${esc(m.icone)} ${esc(m.nome)}</td><td class="px-4 py-3">${esc(m.categoria)}</td><td class="px-4 py-3 text-right font-extrabold text-secondary">${formatarMoeda(m.precoKg)}</td><td class="px-4 py-3 text-right"><button onclick="excluirRegistro('materiais','${m.id}','material')" class="p-1.5 text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (sub === 'clientes') {
+        area.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onsubmit="salvarCliente(event)" class="bg-white p-5 rounded-3xl border border-slate-200 space-y-3.5 h-fit">
+              <h3 class="font-extrabold text-slate-800">Novo Cliente Comprador</h3>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Nome / Empresa *</label><input id="clNome" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">Telefone</label><input id="clTel" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-xs font-bold text-slate-600 mb-1">CNPJ / CPF</label><input id="clDoc" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-primary text-white font-extrabold text-sm">Cadastrar Cliente</button>
+            </form>
+            <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200"><tr><th class="px-4 py-3">Cliente</th><th class="px-4 py-3">Documento</th><th class="px-4 py-3">Telefone</th><th class="px-4 py-3"></th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${db.clientes.map(c => `<tr><td class="px-4 py-3 font-bold">${esc(c.nome)}</td><td class="px-4 py-3 text-xs">${esc(c.documento || '-')}</td><td class="px-4 py-3 text-xs">${esc(c.telefone || '-')}</td><td class="px-4 py-3 text-right"><button onclick="excluirRegistro('clientes','${c.id}','cliente')" class="p-1.5 text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else {
+        area.innerHTML = `
+          <div class="max-w-lg bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+            <h3 class="font-extrabold text-slate-800">Cópia de Segurança (JSON)</h3>
+            <p class="text-xs text-slate-500">Seus dados já ficam salvos automaticamente na nuvem (Supabase). Se desejar, baixe uma cópia local em JSON.</p>
+            <button onclick="exportarBackupJSON()" class="px-5 py-2.5 rounded-xl bg-accent text-white text-sm font-bold">Exportar Backup JSON</button>
+          </div>
+        `;
+      }
+    }
+
+    async function salvarConfig(e) {
+      e.preventDefault();
+      try {
+        const { error } = await supabaseClient.from('associacoes').update({
+          nome: document.getElementById('cgNome').value.trim() || 'Recicla Villa',
+          slogan: document.getElementById('cgSlogan').value.trim(),
+          whatsapp: document.getElementById('cgZap').value.trim(),
+          cor_primaria: document.getElementById('cgCor').value || '#3B93D4',
+          valor_mensalidade: parseFloat(document.getElementById('cgMens').value) || 0,
+          taxa_admin_pct: parseFloat(document.getElementById('cgFundo').value) || 0
+        }).eq('id', associacaoId);
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast('Personalização atualizada na nuvem!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    async function salvarMat(e) {
+      e.preventDefault();
+      try {
+        const { error } = await supabaseClient.from('materiais').insert({
+          associacao_id: associacaoId,
+          nome: document.getElementById('mNome').value.trim(),
+          categoria: document.getElementById('mCat').value,
+          preco_kg: parseFloat(document.getElementById('mPre').value) || 0,
+          cor_hex: document.getElementById('mCor').value || '#3B93D4',
+          icone: '♻️',
+          ativo: true
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast('Material cadastrado!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    async function salvarCliente(e) {
+      e.preventDefault();
+      try {
+        const { error } = await supabaseClient.from('clientes').insert({
+          associacao_id: associacaoId,
+          nome: document.getElementById('clNome').value.trim(),
+          telefone: document.getElementById('clTel').value.trim() || null,
+          documento: document.getElementById('clDoc').value.trim() || null
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast('Cliente cadastrado!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    function exportarBackupJSON() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `recicla_villa_supabase_${hojeISO()}.json`; a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast('Backup JSON exportado!', 'success');
+    }
+
+    /* =========================================================================
+       12. MOTOR DE CANVAS DE ASSINATURA DIGITAL (MOUSE + TOUCH)
+       ========================================================================= */
+    function inicializarCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 360;
+      canvas.height = rect.height || 140;
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a';
+
+      let desenhando = false;
+      function pos(ev) {
+        const r = canvas.getBoundingClientRect();
+        const pt = ev.touches ? ev.touches[0] : ev;
+        return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+      }
+      function start(ev) { ev.preventDefault(); desenhando = true; ui.sigDirty[canvasId] = true; const p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+      function move(ev) { if (!desenhando) return; ev.preventDefault(); const p = pos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+      function stop() { desenhando = false; }
+
+      canvas.onmousedown = start;
+      canvas.onmousemove = move;
+      window.addEventListener('mouseup', stop);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', stop);
+    }
+
+    function limparCanvas(canvasId) {
+      const c = document.getElementById(canvasId);
+      if (!c) return;
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      ui.sigDirty[canvasId] = false;
+    }
+
+    /* =========================================================================
+       13. INICIALIZAÇÃO
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', async () => {
+      await carregarDados(false);
+      iniciarRealtimeSupabase();
+    });
+  </script>
+</body>
+</html>
