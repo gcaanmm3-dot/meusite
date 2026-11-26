@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#3B93D4" />
+  <title>Recicla Villa — App do Líder (Operação de Pátio)</title>
+
+  <!-- PWA: Manifesto e Ícone -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <!-- Supabase JS v2 via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    /* Variáveis White-Label (Paleta Recicla Villa) */
+    :root {
+      --primary: #3B93D4;      /* Azul Principal */
+      --secondary: #1A7542;    /* Verde Recicla */
+      --accent: #2D2A6E;       /* Azul Profundo */
+      --warning: #EBD015;      /* Amarelo Alerta */
+      --danger: #E3262E;       /* Vermelho Ação */
+      --bg-light: #F4F6F8;     /* Fundo Claro */
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #dbe4ee;
+      color: #0f172a;
+      margin: 0;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Utilitários White-Label */
+    .bg-primary { background-color: var(--primary); }
+    .text-primary { color: var(--primary); }
+    .border-primary { border-color: var(--primary); }
+    .bg-secondary { background-color: var(--secondary); }
+    .text-secondary { color: var(--secondary); }
+    .bg-accent { background-color: var(--accent); }
+    .text-accent { color: var(--accent); }
+    .bg-warning-brand { background-color: var(--warning); }
+    .bg-danger-brand { background-color: var(--danger); }
+
+    /* Moldura responsiva mobile-first (App no celular ou centralizado no PC) */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg-light);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      body { padding: 14px 0; }
+      .app-shell {
+        height: calc(100dvh - 28px);
+        max-height: 900px;
+        border-radius: 2rem;
+        border: 8px solid #1e293b;
+        box-shadow: 0 25px 55px rgba(15, 23, 42, 0.28);
+      }
+    }
+
+    /* Canvas de Assinatura Digital */
+    .sig-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* Animações */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim { animation: toastIn 0.2s ease-out forwards; }
+
+    @keyframes syncFlash {
+      0% { background-color: rgba(16, 185, 129, 0.55); }
+      100% { background-color: rgba(0, 0, 0, 0.2); }
+    }
+    .sync-flash { animation: syncFlash 0.9s ease-out; }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* Impressão limpa de recibo */
+    @media print {
+      body * { visibility: hidden; }
+      #printReciboArea, #printReciboArea * { visibility: visible; }
+      #printReciboArea {
+        position: fixed;
+        inset: 0;
+        background: #ffffff;
+        padding: 20px;
+        z-index: 9999;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== SHELL PRINCIPAL DO APP DO LÍDER ==================== -->
+  <div class="app-shell">
+
+    <!-- Cabeçalho Fixo -->
+    <header class="bg-primary text-white px-4 pt-3.5 pb-3 shrink-0 shadow-md z-20">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Logo e Nome -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none">
+              <path d="M18 4L25 11H21V16H15V11H11L18 4Z" fill="#EBD015"/>
+              <path d="M31 24L22 28L24 24.5L19.5 22L22.5 16.8L27 19.3L29 15.8L31 24Z" fill="#1A7542"/>
+              <path d="M5 24L7 15.8L9 19.3L13.5 16.8L16.5 22L12 24.5L14 28L5 24Z" fill="#E3262E"/>
+              <circle cx="18" cy="20" r="3.5" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <div class="min-w-0 leading-tight">
+            <div id="headerBrandName" class="font-extrabold text-base tracking-tight truncate">Recicla Villa</div>
+            <div class="text-[11px] text-white/85 font-semibold truncate">App do Líder • Operação de Pátio</div>
+          </div>
+        </div>
+
+        <!-- Ações: Instalar PWA / Atualizar / Utilitários -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnInstallPWA" onclick="instalarPWA()" title="Instalar App no Celular" class="hidden px-2.5 py-2 rounded-xl bg-warning-brand text-accent text-xs font-extrabold active:scale-95 transition">
+            📲 Instalar
+          </button>
+          <button onclick="carregarDados(true)" title="Atualizar do Supabase" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button onclick="abrirModalUtilitarios()" title="Sincronia e Backup" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Status de Sincronização ao Vivo -->
+      <div id="syncIndicatorBar" class="mt-2.5 flex items-center justify-between bg-black/20 rounded-xl px-3 py-1.5 text-[11px]">
+        <span class="flex items-center gap-1.5 font-bold">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+          <span id="syncStatusText">Conectando ao Supabase...</span>
+        </span>
+        <span id="headerDateBadge" class="font-extrabold text-white/95"></span>
+      </div>
+    </header>
+
+    <!-- Conteúdo Scrollável das 4 Abas -->
+    <main id="appMain" class="flex-1 overflow-y-auto p-4 pb-24 space-y-4">
+      <div class="bg-white p-6 rounded-3xl border border-slate-200 text-center text-sm font-bold text-slate-500">
+        ⏳ Carregando dados da nuvem...
+      </div>
+    </main>
+
+    <!-- Barra de Navegação Inferior (4 Abas) -->
+    <nav class="bg-white border-t border-slate-200 px-2 py-2 grid grid-cols-4 gap-1 shrink-0 z-20 shadow-[0_-4px_18px_rgba(0,0,0,0.06)]">
+      <button data-tab="colaboradores" onclick="mudarAba('colaboradores')" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[11px] font-extrabold text-primary bg-sky-50 transition">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span>Equipe</span>
+      </button>
+      <button data-tab="triagem" onclick="mudarAba('triagem')" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[11px] font-semibold text-slate-400 transition">
+        <i data-lucide="clock" class="w-5 h-5"></i>
+        <span>Triagem</span>
+      </button>
+      <button data-tab="epis" onclick="mudarAba('epis')" class="nav-tab relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[11px] font-semibold text-slate-400 transition">
+        <i data-lucide="hard-hat" class="w-5 h-5"></i>
+        <span>EPIs</span>
+        <span id="navEpiBadge" class="hidden absolute top-1 right-4 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white"></span>
+      </button>
+      <button data-tab="recibos" onclick="mudarAba('recibos')" class="nav-tab flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[11px] font-semibold text-slate-400 transition">
+        <i data-lucide="receipt" class="w-5 h-5"></i>
+        <span>Recibos</span>
+      </button>
+    </nav>
+
+    <!-- Drawer Tela Cheia: Ficha do Colaborador -->
+    <div id="colabDrawer" class="hidden absolute inset-0 z-30 bg-[#F4F6F8] flex flex-col"></div>
+
+    <!-- Host de Toasts -->
+    <div id="toastHost" class="fixed top-4 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none px-4"></div>
+  </div>
+
+  <!-- ==================== MODAL GENÉRICO (PAGAMENTO / RECIBO / VENDA / UTILITÁRIOS) ==================== -->
+  <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden border border-slate-100">
+      <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 no-print">
+        <h3 id="modalTitle" class="font-extrabold text-accent text-sm truncate">Detalhes</h3>
+        <button onclick="fecharModal()" class="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto text-sm text-slate-700 flex-1"></div>
+      <div id="modalFooter" class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2 shrink-0 no-print"></div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT COMPLETO (SUPABASE REALTIME + PWA) ==================== -->
+  <script>
+    /* =========================================================================
+       1. CONEXÃO SUPABASE, REALTIME & PWA
+       ========================================================================= */
+    const SUPABASE_URL = 'https://udedwppsimifljvzqtal.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_uXOePHmtU4bnIwp3gu68Mg_lTvr7TmJ';
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+    let associacaoId = null;
+    let realtimeChannel = null;
+    let reloadTimer = null;
+    let deferredInstallPrompt = null;
+    let activeCanvasStopFn = null;
+
+    let db = {
+      config: {
+        nome: 'Recicla Villa',
+        slogan: 'Reciclar para transformar',
+        corPrimaria: '#3B93D4',
+        corSecundaria: '#1A7542',
+        whatsapp: '5538984195750',
+        mensalidadeValor: 20.00,
+        fundoAdminPercent: 0
+      },
+      colaboradores: [],
+      materiais: [],
+      clientes: [],
+      coletas: [],
+      horasTrabalhadas: [],
+      vendas: [],
+      recibos: [],
+      mensalidadesPagas: [],
+      epis: [],
+      entregasEpi: []
+    };
+
+    let ui = {
+      conectado: false,
+      erroConexao: '',
+      modalAberto: false,
+      aba: 'colaboradores',          // colaboradores | triagem | epis | recibos
+      buscaColab: '',
+      filtroColab: 'todos',          // todos | catadores | separadores | saldo
+      colabAbertoId: null,
+      mostrarFormPesagem: false,
+      filtroPeriodo: 'aberto',       // aberto | hoje | 7d | mes | personalizado
+      periodoIni: '',
+      periodoFim: '',
+      dataHoraPonto: hojeISO(),
+      buscaRecibo: '',
+      sigDirty: {}
+    };
+
+    // Registro seguro do Service Worker (PWA)
+    try {
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch((err) => {
+            console.warn('Service Worker não registrado:', err);
+          });
+        });
+      }
+    } catch (err) {}
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('btnInstallPWA');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    async function instalarPWA() {
+      if (!deferredInstallPrompt) return;
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+      } catch (err) {
+        console.warn('Erro ao instalar PWA:', err);
+      } finally {
+        deferredInstallPrompt = null;
+        const btn = document.getElementById('btnInstallPWA');
+        if (btn) btn.classList.add('hidden');
+      }
+    }
+
+    // Helpers de Data e Formatação
+    function hojeISO(offsetDias = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDias);
+      const ano = d.getFullYear();
+      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      const dia = String(d.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function mesAtualISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatarDataBR(iso) {
+      if (!iso) return '-';
+      const p = String(iso).split('T')[0].split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function formatarDataHoraBR(isoOrStr) {
+      if (!isoOrStr) return '-';
+      if (String(isoOrStr).includes('T')) {
+        const dt = new Date(isoOrStr);
+        if (!isNaN(dt.getTime())) {
+          return dt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+        const [d, t] = String(isoOrStr).split('T');
+        return `${formatarDataBR(d)} ${t.slice(0, 5)}`;
+      }
+      return formatarDataBR(isoOrStr);
+    }
+
+    function formatarMoeda(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatarKg(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kg';
+    }
+
+    function diasAte(isoDate) {
+      if (!isoDate) return 999;
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      const alvo = new Date(String(isoDate).split('T')[0] + 'T00:00:00');
+      return Math.ceil((alvo - hoje) / (1000 * 60 * 60 * 24));
+    }
+
+    function somarDiasISO(isoDate, dias) {
+      const d = new Date(String(isoDate).split('T')[0] + 'T00:00:00');
+      d.setDate(d.getDate() + Number(dias || 0));
+      return d.toISOString().split('T')[0];
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function atualizarStatusSync(texto) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncStatusText');
+      if (ui.conectado) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
+        if (lbl) lbl.textContent = texto || 'Supabase Nuvem • Tempo Real';
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-400';
+        if (lbl) lbl.textContent = texto || 'Sem conexão com a nuvem';
+      }
+    }
+
+    function piscarSync(texto = 'Sincronizado na nuvem') {
+      atualizarStatusSync(texto);
+      const bar = document.getElementById('syncIndicatorBar');
+      if (bar) {
+        bar.classList.remove('sync-flash');
+        void bar.offsetWidth;
+        bar.classList.add('sync-flash');
+      }
+    }
+
+    async function carregarDados(notificar = false) {
+      try {
+        if (!supabaseClient) {
+          throw new Error('Biblioteca do Supabase não carregou. Verifique sua internet.');
+        }
+
+        // 1. Busca dinamicamente a associação cadastrada no Supabase
+        const { data: assocs, error: errAssoc } = await supabaseClient
+          .from('associacoes')
+          .select('*')
+          .order('criado_em', { ascending: true })
+          .limit(1);
+
+        if (errAssoc) throw errAssoc;
+        if (!assocs || assocs.length === 0) {
+          throw new Error('Nenhuma associação encontrada na tabela "associacoes". Execute o SQL no Supabase.');
+        }
+
+        const a = assocs[0];
+        associacaoId = a.id;
+        db.config = {
+          nome: a.nome || 'Recicla Villa',
+          slogan: a.slogan || 'Reciclar para transformar',
+          corPrimaria: a.cor_primaria || '#3B93D4',
+          corSecundaria: a.cor_secundaria || '#1A7542',
+          whatsapp: a.whatsapp || '5538984195750',
+          mensalidadeValor: Number(a.valor_mensalidade ?? 20),
+          fundoAdminPercent: Number(a.taxa_admin_pct ?? 0)
+        };
+
+        // 2. Carrega todas as tabelas operacionais em paralelo
+        const [
+          rColabs, rMats, rClis, rColetas, rHoras,
+          rVendas, rRecibos, rMens, rEpis, rEntregas
+        ] = await Promise.all([
+          supabaseClient.from('colaboradores').select('*').eq('associacao_id', associacaoId).order('nome', { ascending: true }),
+          supabaseClient.from('materiais').select('*').eq('associacao_id', associacaoId).order('nome', { ascending: true }),
+          supabaseClient.from('clientes').select('*').eq('associacao_id', associacaoId).order('nome', { ascending: true }),
+          supabaseClient.from('coletas').select('*').eq('associacao_id', associacaoId).order('data_coleta', { ascending: false }),
+          supabaseClient.from('horas_trabalhadas').select('*').eq('associacao_id', associacaoId).order('data_trabalho', { ascending: false }),
+          supabaseClient.from('vendas_triagem').select('*').eq('associacao_id', associacaoId).order('data_venda', { ascending: false }),
+          supabaseClient.from('recibos').select('*').eq('associacao_id', associacaoId).order('data_pagamento', { ascending: false }),
+          supabaseClient.from('mensalidades').select('*').eq('associacao_id', associacaoId),
+          supabaseClient.from('epis').select('*').eq('associacao_id', associacaoId).order('nome', { ascending: true }),
+          supabaseClient.from('epi_entregas').select('*').eq('associacao_id', associacaoId).order('data_entrega', { ascending: false })
+        ]);
+
+        const primeiroErro = [
+          rColabs.error, rMats.error, rClis.error, rColetas.error, rHoras.error,
+          rVendas.error, rRecibos.error, rMens.error, rEpis.error, rEntregas.error
+        ].filter(Boolean)[0];
+        if (primeiroErro) throw primeiroErro;
+
+        const matsMap = {};
+        db.materiais = (rMats.data || []).filter(m => m.ativo !== false).map(m => {
+          const norm = {
+            id: m.id,
+            nome: m.nome,
+            categoria: m.categoria,
+            precoKg: Number(m.preco_kg || 0),
+            corHex: m.cor_hex || '#3B93D4',
+            icone: m.icone || '♻️'
+          };
+          matsMap[m.id] = norm;
+          return norm;
+        });
+
+        const colabsMap = {};
+        db.colaboradores = (rColabs.data || []).map(c => {
+          const norm = {
+            id: c.id,
+            nome: c.nome,
+            apelido: c.apelido || '',
+            telefone: c.telefone || '',
+            isCatador: Boolean(c.is_catador),
+            isSeparador: Boolean(c.is_separador),
+            ativo: c.ativo !== false
+          };
+          colabsMap[c.id] = norm;
+          return norm;
+        });
+
+        db.clientes = rClis.data || [];
+
+        db.coletas = (rColetas.data || []).map(c => ({
+          id: c.id,
+          colaboradorId: c.colaborador_id,
+          materialId: c.material_id,
+          materialNome: matsMap[c.material_id]?.nome || 'Material',
+          pesoKg: Number(c.peso_kg || 0),
+          precoKg: Number(c.preco_kg || 0),
+          valorTotal: Number(c.valor_total || 0),
+          data: String(c.data_coleta || hojeISO()).split('T')[0],
+          pago: Boolean(c.pago),
+          reciboId: c.recibo_id
+        }));
+
+        db.horasTrabalhadas = (rHoras.data || []).map(h => ({
+          id: h.id,
+          colaboradorId: h.colaborador_id,
+          data: String(h.data_trabalho || hojeISO()).split('T')[0],
+          horas: Number(h.horas || 0),
+          observacao: h.observacao || '',
+          pago: Boolean(h.pago),
+          reciboId: h.recibo_id
+        }));
+
+        db.vendas = (rVendas.data || []).map(v => ({
+          id: v.id,
+          data: String(v.data_venda || hojeISO()).split('T')[0],
+          origem: v.origem || 'triagem_prefeitura',
+          clienteId: v.cliente_id,
+          materialId: v.material_id,
+          materialNome: matsMap[v.material_id]?.nome || 'Material',
+          pesoKg: Number(v.peso_kg || 0),
+          valorTotal: Number(v.valor_total || 0),
+          rateado: Boolean(v.rateado)
+        }));
+
+        db.recibos = (rRecibos.data || []).map((r, idx, arr) => {
+          const itensColeta = db.coletas.filter(c => String(c.reciboId) === String(r.id));
+          const horasInclusas = db.horasTrabalhadas
+            .filter(h => String(h.reciboId) === String(r.id))
+            .reduce((s, h) => s + Number(h.horas || 0), 0);
+          return {
+            id: r.id,
+            numero: `RV-${String(arr.length - idx).padStart(4, '0')}`,
+            dataHora: r.data_pagamento || hojeISO(),
+            colaboradorId: r.colaborador_id,
+            colaboradorNome: colabsMap[r.colaborador_id]?.nome || 'Colaborador',
+            periodoLabel: r.periodo_descricao || formatarDataBR(r.data_pagamento),
+            itensColeta,
+            horasInclusas,
+            valorColetas: Number(r.valor_coleta || 0),
+            valorRateio: Number(r.valor_triagem || 0),
+            descontoMensalidade: Number(r.desconto_mensalidade || 0),
+            valorLiquido: Number(r.valor_liquido || 0),
+            assinaturaDataUrl: r.assinatura_base64 || ''
+          };
+        });
+
+        db.mensalidadesPagas = (rMens.data || [])
+          .filter(m => m.pago === true)
+          .map(m => ({
+            id: m.id,
+            colaboradorId: m.colaborador_id,
+            mesAno: m.mes_referencia,
+            valor: Number(m.valor || 0),
+            forma: m.forma_pagamento || 'PIX',
+            data: String(m.data_pagamento || hojeISO()).split('T')[0]
+          }));
+
+        const episMap = {};
+        db.epis = (rEpis.data || []).map(e => {
+          const norm = {
+            id: e.id,
+            nome: e.nome,
+            ca: e.ca_numero || '-',
+            validadeCa: e.validade_ca,
+            vidaUtilDias: Number(e.vida_util_dias || 90),
+            estoque: Number(e.estoque || 0)
+          };
+          episMap[e.id] = norm;
+          return norm;
+        });
+
+        db.entregasEpi = (rEntregas.data || []).map(ent => ({
+          id: ent.id,
+          colaboradorId: ent.colaborador_id,
+          colaboradorNome: colabsMap[ent.colaborador_id]?.nome || 'Colaborador',
+          epiId: ent.epi_id,
+          epiNome: episMap[ent.epi_id]?.nome || 'EPI',
+          ca: episMap[ent.epi_id]?.ca || '-',
+          quantidade: Number(ent.quantidade || 1),
+          dataEntrega: ent.data_entrega,
+          dataProximaTroca: ent.data_proxima_troca,
+          assinaturaDataUrl: ent.assinatura_base64 || ''
+        }));
+
+        ui.conectado = true;
+        ui.erroConexao = '';
+        piscarSync('Supabase Nuvem • Tempo Real');
+        renderizarApp();
+        if (notificar) mostrarToast('Dados atualizados da nuvem!', 'success');
+      } catch (err) {
+        console.error('Erro ao conectar no Supabase:', err);
+        ui.conectado = false;
+        ui.erroConexao = err?.message || 'Erro de conexão com o Supabase.';
+        atualizarStatusSync('Erro de conexão com a nuvem');
+        renderizarApp();
+        if (notificar) mostrarToast(`Erro: ${ui.erroConexao}`, 'danger');
+      }
+    }
+
+    function agendarSyncRealtime() {
+      if (reloadTimer) clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => {
+        if (!ui.sigDirty.pagCanvas && !ui.sigDirty.epiCanvas && !ui.modalAberto) {
+          carregarDados(false);
+        }
+      }, 400);
+    }
+
+    function iniciarRealtimeSupabase() {
+      if (!supabaseClient) return;
+      try {
+        if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
+        const tabelas = [
+          'associacoes', 'colaboradores', 'materiais', 'clientes',
+          'coletas', 'horas_trabalhadas', 'vendas_triagem', 'recibos',
+          'mensalidades', 'epis', 'epi_entregas'
+        ];
+        let canal = supabaseClient.channel('recicla-villa-lider-realtime');
+        tabelas.forEach(t => {
+          canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => agendarSyncRealtime());
+        });
+        canal.subscribe();
+        realtimeChannel = canal;
+      } catch (err) {
+        console.warn('Realtime indisponível:', err);
+      }
+    }
+
+    /* =========================================================================
+       2. HELPERS DE NEGÓCIO, BRANDING, TOASTS E MODAIS
+       ========================================================================= */
+    function getColab(id) { return db.colaboradores.find(c => String(c.id) === String(id)); }
+    function getMat(id) { return db.materiais.find(m => String(m.id) === String(id)); }
+    function getEpi(id) { return db.epis.find(e => String(e.id) === String(id)); }
+
+    function isColetaPendente(c) { return !c.pago; }
+    function isHoraPendente(h) { return !h.pago; }
+    function isVendaTriagemPendente(v) { return v.origem === 'triagem_prefeitura' && !v.rateado; }
+
+    function mensalidadePagaNoMes(colabId, mesStr) {
+      return db.mensalidadesPagas.some(m => String(m.colaboradorId) === String(colabId) && m.mesAno === mesStr);
+    }
+
+    function calcularRateioTriagem() {
+      const vendasPendentes = db.vendas.filter(isVendaTriagemPendente);
+      const bruto = vendasPendentes.reduce((s, v) => s + Number(v.valorTotal || 0), 0);
+      const fundoPct = Number(db.config.fundoAdminPercent || 0);
+      const totalVendasTriagem = bruto * (1 - fundoPct / 100);
+      const horasPendentes = db.horasTrabalhadas.filter(isHoraPendente);
+      const totalHoras = horasPendentes.reduce((s, h) => s + Number(h.horas || 0), 0);
+      const valorHora = totalHoras > 0 ? (totalVendasTriagem / totalHoras) : 0;
+      return { vendasPendentes, totalVendasTriagem, horasPendentes, totalHoras, valorHora };
+    }
+
+    function obterAlertasEpi() {
+      const alertas = [];
+      db.epis.forEach(ep => {
+        const d = diasAte(ep.validadeCa);
+        if (d < 0) alertas.push({ sev: 'danger', msg: `CA Vencido: ${ep.nome} (${ep.ca}) venceu há ${Math.abs(d)}d.` });
+        else if (d <= 30) alertas.push({ sev: 'warning', msg: `CA Vencendo: ${ep.nome} (${ep.ca}) vence em ${d}d.` });
+      });
+      db.entregasEpi.forEach(ent => {
+        const d = diasAte(ent.dataProximaTroca);
+        if (d < 0) alertas.push({ sev: 'danger', msg: `Troca atrasada: ${ent.colaboradorNome} — ${ent.epiNome} (${Math.abs(d)}d).` });
+        else if (d <= 7) alertas.push({ sev: 'warning', msg: `Troca próxima: ${ent.colaboradorNome} — ${ent.epiNome} (${d}d).` });
+      });
+      return alertas;
+    }
+
+    function aplicarTema() {
+      const c = db.config || {};
+      const corPri = c.corPrimaria || '#3B93D4';
+      document.documentElement.style.setProperty('--primary', corPri);
+      document.documentElement.style.setProperty('--secondary', c.corSecundaria || '#1A7542');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', corPri);
+      document.getElementById('headerBrandName').textContent = c.nome || 'Recicla Villa';
+      document.getElementById('headerDateBadge').textContent = formatarDataBR(hojeISO());
+      document.title = `${c.nome || 'Recicla Villa'} — App do Líder`;
+    }
+
+    function mostrarToast(msg, tipo = 'success') {
+      const host = document.getElementById('toastHost');
+      const estilos = {
+        success: 'bg-emerald-600 text-white',
+        info: 'bg-accent text-white',
+        warning: 'bg-amber-500 text-white',
+        danger: 'bg-red-600 text-white'
+      };
+      const icones = { success: 'check-circle-2', info: 'refresh-cw', warning: 'alert-triangle', danger: 'x-circle' };
+      const el = document.createElement('div');
+      el.className = `toast-anim pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold ${estilos[tipo] || estilos.info}`;
+      el.innerHTML = `<i data-lucide="${icones[tipo] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${esc(msg)}</span>`;
+      host.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    let modalCb = null;
+    function abrirModal(titulo, bodyHtml, footerHtml) {
+      ui.modalAberto = true;
+      document.getElementById('modalTitle').textContent = titulo;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFooter').innerHTML = footerHtml;
+      const m = document.getElementById('customModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      if (window.lucide) lucide.createIcons({ nodes: [m] });
+    }
+
+    function abrirConfirmacao(titulo, html, onConfirm, btnLabel = 'Confirmar', btnClass = 'bg-red-600 text-white') {
+      modalCb = onConfirm;
+      abrirModal(
+        titulo,
+        html,
+        `
+          <button onclick="fecharModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Cancelar</button>
+          <button onclick="executarModalCb()" class="px-4 py-2.5 rounded-xl text-xs font-bold ${btnClass}">${btnLabel}</button>
+        `
+      );
+    }
+
+    function executarModalCb() {
+      const fn = modalCb;
+      fecharModal();
+      if (typeof fn === 'function') fn();
+    }
+
+    function fecharModal() {
+      ui.modalAberto = false;
+      ui.sigDirty.pagCanvas = false;
+      const m = document.getElementById('customModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    /* =========================================================================
+       3. NAVEGAÇÃO PRINCIPAL (4 ABAS)
+       ========================================================================= */
+    function mudarAba(aba) {
+      ui.aba = aba;
+      fecharFichaColaborador(false);
+      renderizarApp();
+      document.getElementById('appMain').scrollTop = 0;
+    }
+
+    function renderizarApp() {
+      aplicarTema();
+
+      const alertasEpi = obterAlertasEpi();
+      const badge = document.getElementById('navEpiBadge');
+      if (alertasEpi.length > 0) badge.classList.remove('hidden');
+      else badge.classList.add('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const ativo = btn.dataset.tab === ui.aba;
+        if (ativo) {
+          btn.classList.add('text-primary', 'bg-sky-50', 'font-extrabold');
+          btn.classList.remove('text-slate-400', 'font-semibold');
+        } else {
+          btn.classList.remove('text-primary', 'bg-sky-50', 'font-extrabold');
+          btn.classList.add('text-slate-400', 'font-semibold');
+        }
+      });
+
+      const main = document.getElementById('appMain');
+      switch (ui.aba) {
+        case 'colaboradores': renderAbaColaboradores(main); break;
+        case 'triagem': renderAbaTriagem(main); break;
+        case 'epis': renderAbaEpis(main); break;
+        case 'recibos': renderAbaRecibos(main); break;
+      }
+
+      if (ui.colabAbertoId) {
+        renderFichaColaborador(ui.colabAbertoId);
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    /* =========================================================================
+       4. ABA 1: COLABORADORES (FLUXO ORGANIZADO POR COLABORADOR)
+       ========================================================================= */
+    function gerarListaColaboradoresHtml() {
+      const mesAtual = mesAtualISO();
+      const rateio = calcularRateioTriagem();
+      const termo = (ui.buscaColab || '').trim().toLowerCase();
+
+      const colabsComSaldo = db.colaboradores
+        .filter(c => c.ativo !== false)
+        .map(col => {
+          const coletasPend = db.coletas.filter(c => String(c.colaboradorId) === String(col.id) && isColetaPendente(c));
+          const kgPend = coletasPend.reduce((s, c) => s + Number(c.pesoKg || 0), 0);
+          const valColetas = coletasPend.reduce((s, c) => s + Number(c.valorTotal || 0), 0);
+
+          const horasPend = db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id) && isHoraPendente(h));
+          const totHoras = horasPend.reduce((s, h) => s + Number(h.horas || 0), 0);
+          const valRateio = totHoras * rateio.valorHora;
+
+          const saldoTotal = valColetas + valRateio;
+          const mensPaga = mensalidadePagaNoMes(col.id, mesAtual);
+          return { col, kgPend, valColetas, totHoras, valRateio, saldoTotal, mensPaga };
+        })
+        .filter(item => {
+          if (termo && !`${item.col.nome} ${item.col.apelido}`.toLowerCase().includes(termo)) return false;
+          if (ui.filtroColab === 'catadores') return item.col.isCatador;
+          if (ui.filtroColab === 'separadores') return item.col.isSeparador;
+          if (ui.filtroColab === 'saldo') return item.saldoTotal > 0;
+          return true;
+        });
+
+      if (colabsComSaldo.length === 0) {
+        return `<div class="bg-white p-6 rounded-3xl border border-slate-200 text-center text-xs text-slate-400">Nenhum colaborador encontrado para este filtro.</div>`;
+      }
+
+      return colabsComSaldo.map(({ col, kgPend, totHoras, saldoTotal, mensPaga }) => `
+        <button onclick="abrirFichaColaborador('${col.id}')" class="w-full text-left bg-white p-4 rounded-3xl border border-slate-200 shadow-xs hover:border-primary active:scale-[0.99] transition space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-extrabold text-slate-900 text-base truncate">${esc(col.nome)}</div>
+              <div class="flex flex-wrap gap-1.5 mt-1">
+                ${col.isCatador ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800">Catador</span>` : ''}
+                ${col.isSeparador ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800">Separador</span>` : ''}
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 ${mensPaga ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${mensPaga ? '✓ Mens. Paga' : 'Mens. Pendente'}
+            </span>
+          </div>
+
+          <div class="flex items-end justify-between pt-2 border-t border-slate-100">
+            <div class="text-xs text-slate-500">
+              <div>Pendente: <strong class="text-slate-800">${formatarKg(kgPend)}</strong></div>
+              ${col.isSeparador ? `<div class="text-[11px] text-indigo-700 font-semibold">Triagem: ${totHoras}h em aberto</div>` : ''}
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Saldo a Receber</div>
+              <div class="text-xl font-extrabold ${saldoTotal > 0 ? 'text-secondary' : 'text-slate-400'}">${formatarMoeda(saldoTotal)}</div>
+            </div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function filtrarBuscaColab(val) {
+      ui.buscaColab = val;
+      const box = document.getElementById('listaColabsCards');
+      if (box) box.innerHTML = gerarListaColaboradoresHtml();
+    }
+
+    function renderAbaColaboradores(el) {
+      el.innerHTML = `
+        ${ui.erroConexao ? `
+          <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs space-y-2">
+            <div><strong>Erro de conexão com o Supabase:</strong> ${esc(ui.erroConexao)}</div>
+            <button onclick="carregarDados(true)" class="px-3 py-1.5 rounded-xl bg-red-600 text-white font-bold">Tentar novamente</button>
+          </div>
+        ` : ''}
+
+        <!-- Busca Rápida + Filtros em Pílulas -->
+        <div class="space-y-2.5">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" value="${esc(ui.buscaColab)}" oninput="filtrarBuscaColab(this.value)" placeholder="Buscar colaborador por nome..." class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:border-primary shadow-xs" />
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+            ${[
+              ['todos', 'Todos'],
+              ['catadores', 'Catadores'],
+              ['separadores', 'Separadores'],
+              ['saldo', 'Com Saldo']
+            ].map(([k, lbl]) => `
+              <button onclick="ui.filtroColab='${k}';renderizarApp()" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${ui.filtroColab === k ? 'bg-accent text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200'}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Lista de Cards de Colaboradores -->
+        <div id="listaColabsCards" class="space-y-3">
+          ${gerarListaColaboradoresHtml()}
+        </div>
+      `;
+    }
+
+    /* ----------------- FICHA COMPLETA DO COLABORADOR (DRAWER) ----------------- */
+    function abrirFichaColaborador(colabId) {
+      ui.colabAbertoId = colabId;
+      ui.mostrarFormPesagem = false;
+      ui.filtroPeriodo = 'aberto';
+      const drawer = document.getElementById('colabDrawer');
+      drawer.classList.remove('hidden');
+      renderFichaColaborador(colabId);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function fecharFichaColaborador(rerender = true) {
+      ui.colabAbertoId = null;
+      ui.mostrarFormPesagem = false;
+      document.getElementById('colabDrawer').classList.add('hidden');
+      if (rerender) renderizarApp();
+    }
+
+    function filtrarColetasPorPeriodo(coletasColab) {
+      const hoje = hojeISO();
+      if (ui.filtroPeriodo === 'aberto') return coletasColab.filter(isColetaPendente);
+      if (ui.filtroPeriodo === 'hoje') return coletasColab.filter(c => c.data === hoje);
+      if (ui.filtroPeriodo === '7d') return coletasColab.filter(c => c.data >= hojeISO(-7));
+      if (ui.filtroPeriodo === 'mes') return coletasColab.filter(c => String(c.data).startsWith(mesAtualISO()));
+      if (ui.filtroPeriodo === 'personalizado') {
+        return coletasColab.filter(c => (!ui.periodoIni || c.data >= ui.periodoIni) && (!ui.periodoFim || c.data <= ui.periodoFim));
+      }
+      return coletasColab;
+    }
+
+    function renderFichaColaborador(colabId) {
+      const col = getColab(colabId);
+      if (!col) { fecharFichaColaborador(); return; }
+
+      const drawer = document.getElementById('colabDrawer');
+      const todasColetas = db.coletas.filter(c => String(c.colaboradorId) === String(col.id)).sort((a, b) => b.data.localeCompare(a.data));
+      const coletasFiltradas = filtrarColetasPorPeriodo(todasColetas);
+      const coletasPendentes = todasColetas.filter(isColetaPendente);
+      const valColetasPend = coletasPendentes.reduce((s, c) => s + Number(c.valorTotal || 0), 0);
+
+      const horasPend = db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id) && isHoraPendente(h));
+      const totHorasPend = horasPend.reduce((s, h) => s + Number(h.horas || 0), 0);
+      const rateio = calcularRateioTriagem();
+      const valRateioEst = totHorasPend * rateio.valorHora;
+      const saldoTotal = valColetasPend + valRateioEst;
+      const mensPaga = mensalidadePagaNoMes(col.id, mesAtualISO());
+
+      drawer.innerHTML = `
+        <!-- Cabeçalho da Ficha -->
+        <div class="bg-accent text-white px-4 py-3.5 shrink-0 shadow-md flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="fecharFichaColaborador()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <div class="min-w-0">
+              <div class="font-extrabold text-base truncate">${esc(col.nome)}</div>
+              <div class="text-[11px] text-white/80 flex items-center gap-2">
+                <span>${col.isCatador && col.isSeparador ? 'Catador + Separador' : (col.isCatador ? 'Catador' : 'Separador')}</span>
+                <span>•</span>
+                <span class="${mensPaga ? 'text-emerald-300 font-bold' : 'text-yellow-300 font-bold'}">${mensPaga ? 'Mensalidade Paga' : 'Mensalidade Pendente'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Corpo Scrollável da Ficha -->
+        <div class="flex-1 overflow-y-auto p-4 pb-28 space-y-4">
+          <button onclick="ui.mostrarFormPesagem=!ui.mostrarFormPesagem;renderFichaColaborador('${col.id}');if(window.lucide)lucide.createIcons();" class="w-full py-3.5 rounded-2xl bg-secondary text-white font-extrabold text-sm shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="${ui.mostrarFormPesagem ? 'chevron-up' : 'plus-circle'}" class="w-5 h-5"></i>
+            ${ui.mostrarFormPesagem ? 'Fechar Formulário de Pesagem' : '+ Lançar Pesagem / Reciclável'}
+          </button>
+
+          ${ui.mostrarFormPesagem ? `
+            <form onsubmit="salvarPesagemFicha(event, '${col.id}')" class="bg-white p-4 rounded-3xl border-2 border-emerald-200 shadow-sm space-y-3">
+              <div class="text-xs font-extrabold uppercase text-secondary">Nova Pesagem para ${esc(col.nome)}</div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Material (Preço Único/kg) *</label>
+                <select id="fpMat" required onchange="calcPesagemFicha()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold">
+                  ${db.materiais.map(m => `<option value="${m.id}">${esc(m.nome)} — ${formatarMoeda(m.precoKg)}/kg</option>`).join('')}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Peso (kg) *</label>
+                  <input id="fpPeso" type="number" step="0.1" min="0.1" required oninput="calcPesagemFicha()" placeholder="0.0" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xl font-extrabold text-center text-accent" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Data *</label>
+                  <input id="fpData" type="date" required value="${hojeISO()}" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold" />
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" onclick="somarPesoFicha(5)" class="py-1.5 rounded-lg bg-sky-50 text-primary font-extrabold text-xs border border-sky-200">+5kg</button>
+                <button type="button" onclick="somarPesoFicha(10)" class="py-1.5 rounded-lg bg-sky-50 text-primary font-extrabold text-xs border border-sky-200">+10kg</button>
+                <button type="button" onclick="somarPesoFicha(20)" class="py-1.5 rounded-lg bg-sky-50 text-primary font-extrabold text-xs border border-sky-200">+20kg</button>
+                <button type="button" onclick="somarPesoFicha(50)" class="py-1.5 rounded-lg bg-sky-50 text-primary font-extrabold text-xs border border-sky-200">+50kg</button>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-800">Subtotal:</span>
+                <span id="fpSubtotal" class="text-lg font-extrabold text-secondary">R$ 0,00</span>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-primary text-white font-extrabold text-sm shadow-xs">Salvar Pesagem na Nuvem</button>
+            </form>
+          ` : ''}
+
+          ${col.isSeparador ? `
+            <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-3xl flex items-center justify-between gap-3">
+              <div>
+                <div class="text-[11px] font-extrabold uppercase text-accent flex items-center gap-1">
+                  <i data-lucide="clock" class="w-3.5 h-3.5"></i> Triagem Prefeitura (Horas Pendentes)
+                </div>
+                <div class="text-xs text-slate-600 mt-0.5"><strong>${totHorasPend}h</strong> × ${formatarMoeda(rateio.valorHora)}/h estimado</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-lg font-extrabold text-accent">${formatarMoeda(valRateioEst)}</div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Extrato de Recicláveis</div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              ${[
+                ['aberto', 'Em Aberto'],
+                ['hoje', 'Hoje'],
+                ['7d', '7 dias'],
+                ['mes', 'Este Mês'],
+                ['personalizado', 'Período']
+              ].map(([k, lbl]) => `
+                <button onclick="ui.filtroPeriodo='${k}';renderFichaColaborador('${col.id}');if(window.lucide)lucide.createIcons();" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${ui.filtroPeriodo === k ? 'bg-primary text-white' : 'bg-white text-slate-600 border border-slate-200'}">${lbl}</button>
+              `).join('')}
+            </div>
+
+            ${ui.filtroPeriodo === 'personalizado' ? `
+              <div class="grid grid-cols-2 gap-2 bg-white p-2.5 rounded-2xl border border-slate-200">
+                <div><label class="block text-[10px] font-bold text-slate-400">De</label><input type="date" value="${ui.periodoIni}" onchange="ui.periodoIni=this.value;renderFichaColaborador('${col.id}')" class="w-full text-xs font-bold border border-slate-200 rounded-lg px-2 py-1" /></div>
+                <div><label class="block text-[10px] font-bold text-slate-400">Até</label><input type="date" value="${ui.periodoFim}" onchange="ui.periodoFim=this.value;renderFichaColaborador('${col.id}')" class="w-full text-xs font-bold border border-slate-200 rounded-lg px-2 py-1" /></div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="space-y-2.5">
+            ${coletasFiltradas.length === 0
+              ? `<div class="bg-white p-5 rounded-3xl border border-slate-200 text-center text-xs text-slate-400">Nenhuma pesagem encontrada neste filtro.</div>`
+              : coletasFiltradas.map(c => {
+                const pend = isColetaPendente(c);
+                return `
+                  <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-extrabold text-slate-800 text-sm truncate">${esc(c.materialNome)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${pend ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">${pend ? 'Pendente' : 'Pago'}</span>
+                      </div>
+                      <div class="text-xs text-slate-500 mt-0.5">${formatarDataBR(c.data)} • <strong>${formatarKg(c.pesoKg)}</strong> × ${formatarMoeda(c.precoKg)}/kg</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="font-extrabold text-secondary text-sm">${formatarMoeda(c.valorTotal)}</span>
+                      ${pend ? `<button onclick="excluirPesagemFicha('${c.id}')" class="p-1.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+          </div>
+        </div>
+
+        <div class="absolute bottom-0 inset-x-0 bg-white border-t border-slate-200 p-3.5 shadow-[0_-6px_20px_rgba(0,0,0,0.08)] flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400">Total Pendente</div>
+            <div class="text-lg font-extrabold text-secondary leading-tight">${formatarMoeda(saldoTotal)}</div>
+          </div>
+          <button onclick="abrirModalPagamento('${col.id}')" ${saldoTotal <= 0 && totHorasPend <= 0 ? 'disabled' : ''} class="flex-1 py-3.5 px-4 rounded-2xl bg-accent text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] disabled:opacity-40 transition flex items-center justify-center gap-2">
+            <i data-lucide="pen-tool" class="w-4 h-4"></i> Realizar Pagamento / Recibo
+          </button>
+        </div>
+      `;
+    }
+
+    function somarPesoFicha(kg) {
+      const inp = document.getElementById('fpPeso');
+      if (!inp) return;
+      inp.value = ((parseFloat(inp.value) || 0) + kg).toFixed(1);
+      calcPesagemFicha();
+    }
+
+    function calcPesagemFicha() {
+      const m = getMat(document.getElementById('fpMat')?.value);
+      const p = parseFloat(document.getElementById('fpPeso')?.value) || 0;
+      const sub = m ? p * Number(m.precoKg) : 0;
+      const el = document.getElementById('fpSubtotal');
+      if (el) el.textContent = formatarMoeda(sub);
+    }
+
+    async function salvarPesagemFicha(e, colabId) {
+      e.preventDefault();
+      if (!associacaoId) { mostrarToast('Aguarde a conexão com o Supabase.', 'warning'); return; }
+      const matId = document.getElementById('fpMat').value;
+      const mat = getMat(matId);
+      const pesoKg = parseFloat(document.getElementById('fpPeso').value) || 0;
+      const data = document.getElementById('fpData').value || hojeISO();
+      if (!mat || pesoKg <= 0) return;
+
+      const precoKg = Number(mat.precoKg);
+      const valorTotal = Math.round(pesoKg * precoKg * 100) / 100;
+
+      try {
+        const { error } = await supabaseClient.from('coletas').insert({
+          associacao_id: associacaoId,
+          colaborador_id: colabId,
+          material_id: matId,
+          peso_kg: pesoKg,
+          preco_kg: precoKg,
+          valor_total: valorTotal,
+          data_coleta: new Date(data + 'T12:00:00').toISOString(),
+          pago: false
+        });
+        if (error) throw error;
+        ui.mostrarFormPesagem = false;
+        await carregarDados(false);
+        mostrarToast(`Pesagem salva na nuvem: ${formatarKg(pesoKg)} (${formatarMoeda(valorTotal)})`, 'success');
+      } catch (err) {
+        mostrarToast(`Erro ao salvar: ${err.message}`, 'danger');
+      }
+    }
+
+    function excluirPesagemFicha(coletaId) {
+      abrirConfirmacao('Excluir Pesagem', 'Deseja remover esta pesagem pendente do extrato na nuvem?', async () => {
+        try {
+          const { error } = await supabaseClient.from('coletas').delete().eq('id', coletaId);
+          if (error) throw error;
+          await carregarDados(false);
+          mostrarToast('Pesagem excluída.', 'info');
+        } catch (err) {
+          mostrarToast(`Erro: ${err.message}`, 'danger');
+        }
+      }, 'Excluir');
+    }
+
+    /* ----------------- MODAL DE PAGAMENTO COM RECIBO E ASSINATURA ----------------- */
+    function abrirModalPagamento(colabId) {
+      const col = getColab(colabId);
+      if (!col) return;
+
+      const coletasPend = db.coletas.filter(c => String(c.colaboradorId) === String(col.id) && isColetaPendente(c));
+      const valColetas = Math.round(coletasPend.reduce((s, c) => s + Number(c.valorTotal || 0), 0) * 100) / 100;
+
+      const horasPend = db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id) && isHoraPendente(h));
+      const totHoras = horasPend.reduce((s, h) => s + Number(h.horas || 0), 0);
+      const rateio = calcularRateioTriagem();
+      const valRateio = Math.round(totHoras * rateio.valorHora * 100) / 100;
+
+      const mesAtual = mesAtualISO();
+      const mensJaPaga = mensalidadePagaNoMes(col.id, mesAtual);
+      const valorMens = Number(db.config.mensalidadeValor ?? 20);
+
+      ui.sigDirty.pagCanvas = false;
+
+      abrirModal(
+        `Pagamento & Recibo — ${col.nome}`,
+        `
+          <div class="space-y-4">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-600">Coletas pendentes (${coletasPend.length} itens):</span>
+                <strong class="text-slate-900">${formatarMoeda(valColetas)}</strong>
+              </div>
+
+              ${totHoras > 0 ? `
+                <label class="flex items-center justify-between p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 cursor-pointer">
+                  <span class="font-bold text-accent">Incluir Rateio (${totHoras}h × ${formatarMoeda(rateio.valorHora)}/h)</span>
+                  <div class="flex items-center gap-2">
+                    <strong class="text-accent">${formatarMoeda(valRateio)}</strong>
+                    <input id="pgIncluirRateio" type="checkbox" checked onchange="recalcularLiquidoModal(${valColetas}, ${valRateio}, ${valorMens})" class="w-4 h-4 accent-indigo-700" />
+                  </div>
+                </label>
+              ` : ''}
+
+              ${mensJaPaga
+                ? `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold flex items-center gap-1.5">
+                     <i data-lucide="check-circle-2" class="w-4 h-4"></i> Mensalidade (${mesAtual}) já quitada!
+                   </div>`
+                : `<label class="flex items-center justify-between p-2.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+                     <span class="font-bold text-amber-900">Descontar Mensalidade (${formatarMoeda(valorMens)})</span>
+                     <input id="pgDescMens" type="checkbox" checked onchange="recalcularLiquidoModal(${valColetas}, ${valRateio}, ${valorMens})" class="w-5 h-5 accent-amber-600" />
+                   </label>`}
+
+              <div class="pt-2.5 border-t border-slate-200 flex items-center justify-between">
+                <span class="font-extrabold text-accent uppercase text-xs">Valor Líquido a Pagar</span>
+                <span id="pgLiquidoDisplay" class="text-2xl font-extrabold text-secondary">R$ 0,00</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-extrabold text-slate-700">Assinatura do Colaborador *</label>
+                <button type="button" onclick="limparCanvas('pagCanvas')" class="text-xs font-bold text-red-600 hover:underline">Limpar Assinatura</button>
+              </div>
+              <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-white overflow-hidden">
+                <canvas id="pagCanvas" class="sig-canvas w-full h-40 block"></canvas>
+              </div>
+              <p class="text-[10px] text-slate-400 text-center mt-1">Assine com o dedo na tela ou usando o mouse</p>
+            </div>
+          </div>
+        `,
+        `
+          <button onclick="fecharModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Cancelar</button>
+          <button onclick="confirmarPagamento('${col.id}')" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold bg-secondary text-white shadow-sm">Confirmar Pagamento e Salvar Recibo</button>
+        `
+      );
+
+      recalcularLiquidoModal(valColetas, valRateio, valorMens);
+      setTimeout(() => inicializarCanvas('pagCanvas'), 60);
+    }
+
+    function recalcularLiquidoModal(valColetas, valRateio, valorMens) {
+      const incRateio = document.getElementById('pgIncluirRateio') ? document.getElementById('pgIncluirRateio').checked : false;
+      const descMens = document.getElementById('pgDescMens') ? document.getElementById('pgDescMens').checked : false;
+      const bruto = valColetas + (incRateio ? valRateio : 0);
+      const desc = descMens ? Math.min(valorMens, bruto) : 0;
+      const liq = Math.max(0, bruto - desc);
+      const el = document.getElementById('pgLiquidoDisplay');
+      if (el) el.textContent = formatarMoeda(liq);
+    }
+
+    async function confirmarPagamento(colabId) {
+      const col = getColab(colabId);
+      if (!col || !associacaoId) return;
+
+      const coletasPend = db.coletas.filter(c => String(c.colaboradorId) === String(col.id) && isColetaPendente(c));
+      const valColetas = Math.round(coletasPend.reduce((s, c) => s + Number(c.valorTotal || 0), 0) * 100) / 100;
+
+      const incRateio = document.getElementById('pgIncluirRateio') ? document.getElementById('pgIncluirRateio').checked : false;
+      const horasPend = incRateio ? db.horasTrabalhadas.filter(h => String(h.colaboradorId) === String(col.id) && isHoraPendente(h)) : [];
+      const horasInclusas = horasPend.reduce((s, h) => s + Number(h.horas || 0), 0);
+      const rateio = calcularRateioTriagem();
+      const valRateio = incRateio ? Math.round(horasInclusas * rateio.valorHora * 100) / 100 : 0;
+
+      const bruto = Math.round((valColetas + valRateio) * 100) / 100;
+      if (bruto <= 0) {
+        mostrarToast('Não há saldo pendente para pagamento.', 'warning');
+        return;
+      }
+
+      const valorMens = Number(db.config.mensalidadeValor ?? 20);
+      const descMens = document.getElementById('pgDescMens') ? document.getElementById('pgDescMens').checked : false;
+      const descontoMensalidade = descMens ? Math.min(valorMens, bruto) : 0;
+      const valorLiquido = Math.round((bruto - descontoMensalidade) * 100) / 100;
+
+      const canvas = document.getElementById('pagCanvas');
+      const assinaturaBase64 = (ui.sigDirty.pagCanvas && canvas) ? canvas.toDataURL('image/png') : '';
+
+      try {
+        const { data: recCriado, error: errRec } = await supabaseClient
+          .from('recibos')
+          .insert({
+            associacao_id: associacaoId,
+            colaborador_id: col.id,
+            periodo_descricao: `Fechamento App Líder ${formatarDataBR(hojeISO())}`,
+            valor_coleta: valColetas,
+            valor_triagem: valRateio,
+            desconto_mensalidade: descontoMensalidade,
+            valor_liquido: valorLiquido,
+            assinatura_base64: assinaturaBase64
+          })
+          .select()
+          .single();
+        if (errRec) throw errRec;
+
+        if (coletasPend.length > 0) {
+          const { error: errC } = await supabaseClient
+            .from('coletas')
+            .update({ pago: true, recibo_id: recCriado.id })
+            .in('id', coletasPend.map(c => c.id));
+          if (errC) throw errC;
+        }
+
+        if (horasPend.length > 0) {
+          const { error: errH } = await supabaseClient
+            .from('horas_trabalhadas')
+            .update({ pago: true, recibo_id: recCriado.id })
+            .in('id', horasPend.map(h => h.id));
+          if (errH) throw errH;
+        }
+
+        if (descontoMensalidade > 0) {
+          const { error: errM } = await supabaseClient
+            .from('mensalidades')
+            .upsert({
+              associacao_id: associacaoId,
+              colaborador_id: col.id,
+              mes_referencia: mesAtualISO(),
+              valor: descontoMensalidade,
+              pago: true,
+              forma_pagamento: 'Desconto Recibo',
+              data_pagamento: new Date().toISOString()
+            }, { onConflict: 'colaborador_id,mes_referencia' });
+          if (errM) throw errM;
+        }
+
+        const horasRestantes = db.horasTrabalhadas.filter(h => !h.pago && String(h.colaboradorId) !== String(col.id));
+        if (incRateio && horasPend.length > 0 && horasRestantes.length === 0 && rateio.vendasPendentes.length > 0) {
+          await supabaseClient.from('vendas_triagem').update({ rateado: true }).in('id', rateio.vendasPendentes.map(v => v.id));
+        }
+
+        ui.sigDirty.pagCanvas = false;
+        await carregarDados(false);
+        abrirModalReciboPronto(recCriado.id);
+        mostrarToast('Recibo salvo e sincronizado na nuvem!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro ao gerar recibo: ${err.message}`, 'danger');
+      }
+    }
+
+    /* =========================================================================
+       5. ABA 2: TRIAGEM & PONTO (SEPARADORES / CAMINHÃO DA PREFEITURA)
+       ========================================================================= */
+    function renderAbaTriagem(el) {
+      const rateio = calcularRateioTriagem();
+      const separadores = db.colaboradores.filter(c => c.isSeparador && c.ativo !== false);
+
+      const agrupado = separadores.map(col => {
+        const hrs = rateio.horasPendentes.filter(h => String(h.colaboradorId) === String(col.id));
+        const totalH = hrs.reduce((s, h) => s + Number(h.horas || 0), 0);
+        const estimado = totalH * rateio.valorHora;
+        return { col, totalH, estimado };
+      });
+
+      el.innerHTML = `
+        <div class="bg-accent text-white p-4 rounded-3xl shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-200">Rateio Triagem em Aberto</span>
+            <button onclick="abrirModalVendaTriagem()" class="px-3 py-1.5 rounded-xl bg-secondary text-white text-[11px] font-extrabold shadow-xs active:scale-95 transition flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Venda Triagem
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white/10 rounded-2xl p-2.5">
+              <div class="text-[10px] text-white/75">Vendas Triagem</div>
+              <div class="text-sm font-extrabold">${formatarMoeda(rateio.totalVendasTriagem)}</div>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-2.5">
+              <div class="text-[10px] text-white/75">Horas Abertas</div>
+              <div class="text-sm font-extrabold">${rateio.totalHoras}h</div>
+            </div>
+            <div class="bg-emerald-500/25 border border-emerald-300/40 rounded-2xl p-2.5">
+              <div class="text-[10px] text-emerald-200 font-bold">Valor da Hora</div>
+              <div class="text-sm font-extrabold text-yellow-300">${formatarMoeda(rateio.valorHora)}/h</div>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="lancarHorasForm(event)" class="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+          <h2 class="font-extrabold text-accent text-sm flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-4 h-4 text-primary"></i> Lançar Horas Trabalhadas
+          </h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Data *</label>
+              <input id="hrData" type="date" required value="${ui.dataHoraPonto}" onchange="ui.dataHoraPonto=this.value" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Separador *</label>
+              <select id="hrColab" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+                ${separadores.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Horas Trabalhadas *</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="document.getElementById('hrQtd').value=4" class="px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-primary text-xs font-extrabold">4h</button>
+              <button type="button" onclick="document.getElementById('hrQtd').value=6" class="px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-primary text-xs font-extrabold">6h</button>
+              <button type="button" onclick="document.getElementById('hrQtd').value=8" class="px-3.5 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold">8h</button>
+              <input id="hrQtd" type="number" step="0.5" min="0.5" max="24" required value="8" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-base font-extrabold text-center" />
+            </div>
+          </div>
+
+          <div>
+            <input id="hrObs" placeholder="Observação (ex: Esteira caminhão prefeitura)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-2xl bg-primary text-white font-extrabold text-sm shadow-xs active:scale-[0.98] transition">
+            Salvar Horas na Nuvem
+          </button>
+        </form>
+
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Horas em Aberto por Separador</h3>
+          ${agrupado.map(({ col, totalH, estimado }) => `
+            <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-slate-800 text-sm truncate">${esc(col.nome)}</div>
+                <div class="text-xs text-slate-500 mt-0.5"><strong>${totalH}h</strong> pendentes • Estimado: <strong class="text-secondary">${formatarMoeda(estimado)}</strong></div>
+              </div>
+              <button onclick="abrirFichaColaborador('${col.id}')" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-secondary text-xs font-extrabold shrink-0 active:scale-95">
+                Pagar →
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function lancarHorasForm(e) {
+      e.preventDefault();
+      if (!associacaoId) { mostrarToast('Aguarde a conexão com o Supabase.', 'warning'); return; }
+      const colaboradorId = document.getElementById('hrColab')?.value;
+      const horas = parseFloat(document.getElementById('hrQtd').value) || 0;
+      const data = document.getElementById('hrData').value || hojeISO();
+      const observacao = document.getElementById('hrObs').value.trim() || 'Triagem prefeitura';
+      if (!colaboradorId || horas <= 0) return;
+
+      try {
+        const { error } = await supabaseClient.from('horas_trabalhadas').insert({
+          associacao_id: associacaoId,
+          colaborador_id: colaboradorId,
+          data_trabalho: data,
+          horas,
+          observacao,
+          pago: false
+        });
+        if (error) throw error;
+        await carregarDados(false);
+        mostrarToast(`${horas}h lançadas para ${getColab(colaboradorId)?.nome || 'separador'}!`, 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    function abrirModalVendaTriagem() {
+      abrirModal(
+        '+ Venda Triagem (Prefeitura)',
+        `
+          <form id="formVendaTriagem" onsubmit="salvarVendaTriagem(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Material (Preço Único) *</label>
+              <select id="vtMat" required onchange="calcVendaTriagemModal()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold">
+                ${db.materiais.map(m => `<option value="${m.id}">${esc(m.nome)} — ${formatarMoeda(m.precoKg)}/kg</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Peso (kg) *</label>
+                <input id="vtPeso" type="number" step="0.1" min="0.1" required oninput="calcVendaTriagemModal()" placeholder="0.0" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-base font-extrabold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Valor Total (R$) *</label>
+                <input id="vtVal" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-base font-extrabold text-secondary" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Cliente Comprador</label>
+              <select id="vtCliente" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="">(Avulso / Sem cadastro)</option>
+                ${db.clientes.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}
+              </select>
+            </div>
+          </form>
+        `,
+        `
+          <button onclick="fecharModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70">Cancelar</button>
+          <button onclick="document.getElementById('formVendaTriagem').requestSubmit()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-secondary text-white">Salvar Venda</button>
+        `
+      );
+    }
+
+    function calcVendaTriagemModal() {
+      const m = getMat(document.getElementById('vtMat')?.value);
+      const p = parseFloat(document.getElementById('vtPeso')?.value) || 0;
+      const el = document.getElementById('vtVal');
+      if (m && p > 0 && el) el.value = (p * Number(m.precoKg)).toFixed(2);
+    }
+
+    async function salvarVendaTriagem(e) {
+      e.preventDefault();
+      if (!associacaoId) return;
+      const matId = document.getElementById('vtMat').value || null;
+      const pesoKg = parseFloat(document.getElementById('vtPeso').value) || 0;
+      const valorTotal = parseFloat(document.getElementById('vtVal').value) || 0;
+      const clienteId = document.getElementById('vtCliente').value || null;
+      if (pesoKg <= 0 || valorTotal <= 0) return;
+
+      try {
+        const { error } = await supabaseClient.from('vendas_triagem').insert({
+          associacao_id: associacaoId,
+          cliente_id: clienteId,
+          material_id: matId,
+          peso_kg: pesoKg,
+          valor_total: valorTotal,
+          origem: 'triagem_prefeitura',
+          rateado: false
+        });
+        if (error) throw error;
+        fecharModal();
+        await carregarDados(false);
+        mostrarToast(`Venda de triagem salva na nuvem: ${formatarMoeda(valorTotal)}!`, 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    /* =========================================================================
+       6. ABA 3: EPIs (SEGURANÇA DO TRABALHO + ASSINATURA + ESTOQUE)
+       ========================================================================= */
+    function renderAbaEpis(el) {
+      const alertas = obterAlertasEpi();
+      ui.sigDirty.epiCanvas = false;
+
+      el.innerHTML = `
+        ${alertas.length > 0 ? `
+          <div class="bg-amber-50 border border-amber-300 rounded-3xl p-4 space-y-1.5">
+            <div class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> Alertas de Segurança (${alertas.length})
+            </div>
+            ${alertas.slice(0, 5).map(a => `
+              <div class="text-[11px] ${a.sev === 'danger' ? 'text-red-700 font-bold' : 'text-amber-800 font-medium'}">• ${esc(a.msg)}</div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <form onsubmit="salvarEntregaEpi(event)" class="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+          <h2 class="font-extrabold text-accent text-sm flex items-center gap-1.5">
+            <i data-lucide="hard-hat" class="w-4 h-4 text-primary"></i> Registrar Entrega / Troca de EPI
+          </h2>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Colaborador *</label>
+            <select id="epColab" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold">
+              ${db.colaboradores.filter(c => c.ativo !== false).map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">EPI (CA, Validade e Estoque) *</label>
+            <select id="epItem" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold">
+              ${db.epis.map(ep => `<option value="${ep.id}">${esc(ep.nome)} • ${esc(ep.ca)} (Est: ${ep.estoque})</option>`).join('')}
+            </select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-600">Assinatura do Colaborador *</label>
+              <button type="button" onclick="limparCanvas('epiCanvas')" class="text-xs font-bold text-red-600">Limpar</button>
+            </div>
+            <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-white overflow-hidden">
+              <canvas id="epiCanvas" class="sig-canvas w-full h-32 block"></canvas>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-primary text-white font-extrabold text-sm shadow-xs active:scale-[0.98] transition">
+            Salvar Entrega de EPI na Nuvem
+          </button>
+        </form>
+
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Histórico Recente (${db.entregasEpi.length})</h3>
+          ${db.entregasEpi.slice(0, 12).map(ent => {
+            const d = diasAte(ent.dataProximaTroca);
+            return `
+              <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-slate-800 text-xs truncate">${esc(ent.colaboradorNome)}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${esc(ent.epiNome)} (${esc(ent.ca)})</div>
+                  <div class="text-[10px] font-bold ${d < 0 ? 'text-red-600' : 'text-emerald-600'}">Entregue: ${formatarDataBR(ent.dataEntrega)} • Próx: ${formatarDataBR(ent.dataProximaTroca)}</div>
+                </div>
+                ${ent.assinaturaDataUrl
+                  ? `<button onclick="verAssinaturaEpi('${ent.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">Assinatura</button>`
+                  : `<span class="text-[10px] text-slate-400 shrink-0">Sem assin.</span>`}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      setTimeout(() => inicializarCanvas('epiCanvas'), 50);
+    }
+
+    async function salvarEntregaEpi(e) {
+      e.preventDefault();
+      if (!associacaoId) return;
+      const colId = document.getElementById('epColab')?.value;
+      const epiId = document.getElementById('epItem')?.value;
+      const ep = getEpi(epiId);
+      if (!colId || !ep) return;
+
+      const canvas = document.getElementById('epiCanvas');
+      const sig = (ui.sigDirty.epiCanvas && canvas) ? canvas.toDataURL('image/png') : '';
+      const hoje = hojeISO();
+      const prox = somarDiasISO(hoje, ep.vidaUtilDias || 30);
+
+      try {
+        const { error } = await supabaseClient.from('epi_entregas').insert({
+          associacao_id: associacaoId,
+          colaborador_id: colId,
+          epi_id: epiId,
+          quantidade: 1,
+          data_entrega: hoje,
+          data_proxima_troca: prox,
+          assinatura_base64: sig
+        });
+        if (error) throw error;
+
+        if (ep.estoque > 0) {
+          await supabaseClient.from('epis').update({ estoque: ep.estoque - 1 }).eq('id', epiId);
+        }
+
+        ui.sigDirty.epiCanvas = false;
+        await carregarDados(false);
+        mostrarToast('Entrega de EPI registrada e sincronizada!', 'success');
+      } catch (err) {
+        mostrarToast(`Erro: ${err.message}`, 'danger');
+      }
+    }
+
+    function verAssinaturaEpi(id) {
+      const ent = db.entregasEpi.find(x => String(x.id) === String(id));
+      if (!ent) return;
+      abrirModal(
+        'Assinatura de Recebimento de EPI',
+        `
+          <div class="space-y-3">
+            <div class="text-xs text-slate-600">
+              <strong>Colaborador:</strong> ${esc(ent.colaboradorNome)}<br/>
+              <strong>EPI:</strong> ${esc(ent.epiNome)} (${esc(ent.ca)})<br/>
+              <strong>Data:</strong> ${formatarDataBR(ent.dataEntrega)}
+            </div>
+            <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50 flex justify-center">
+              <img src="${ent.assinaturaDataUrl}" alt="Assinatura EPI" class="max-h-44 object-contain" />
+            </div>
+          </div>
+        `,
+        `<button onclick="fecharModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold">Fechar</button>`
+      );
+    }
+
+    /* =========================================================================
+       7. ABA 4: RECIBOS (HISTÓRICO SINCRONIZADO + RECIBO DIGITAL COMPLETO)
+       ========================================================================= */
+    function gerarListaRecibosHtml() {
+      const termo = (ui.buscaRecibo || '').trim().toLowerCase();
+      const lista = db.recibos.filter(r => !termo || String(r.colaboradorNome || '').toLowerCase().includes(termo));
+
+      if (lista.length === 0) {
+        return `<div class="bg-white p-6 rounded-3xl border border-slate-200 text-center text-xs text-slate-400">Nenhum recibo encontrado.</div>`;
+      }
+
+      return lista.map(r => `
+        <button onclick="abrirModalReciboPronto('${r.id}')" class="w-full text-left bg-white p-4 rounded-3xl border border-slate-200 shadow-xs hover:border-primary active:scale-[0.99] transition space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-primary text-[11px] font-extrabold">${esc(r.numero)}</span>
+            ${r.assinaturaDataUrl
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">✓ Assinado</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">Sem assinatura</span>`}
+          </div>
+          <div class="flex items-end justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-extrabold text-slate-900 text-sm truncate">${esc(r.colaboradorNome)}</div>
+              <div class="text-[11px] text-slate-500">${formatarDataHoraBR(r.dataHora)}</div>
+            </div>
+            <div class="text-lg font-extrabold text-secondary shrink-0">${formatarMoeda(r.valorLiquido)}</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function filtrarBuscaRecibo(val) {
+      ui.buscaRecibo = val;
+      const box = document.getElementById('listaRecibosCards');
+      if (box) box.innerHTML = gerarListaRecibosHtml();
+    }
+
+    function renderAbaRecibos(el) {
+      el.innerHTML = `
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" value="${esc(ui.buscaRecibo)}" oninput="filtrarBuscaRecibo(this.value)" placeholder="Filtrar recibos por colaborador..." class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:border-primary shadow-xs" />
+        </div>
+
+        <div id="listaRecibosCards" class="space-y-3">
+          ${gerarListaRecibosHtml()}
+        </div>
+      `;
+    }
+
+    function abrirModalReciboPronto(reciboId) {
+      const r = db.recibos.find(x => String(x.id) === String(reciboId));
+      if (!r) return;
+
+      abrirModal(
+        `Recibo Digital ${r.numero}`,
+        `
+          <div id="printReciboArea" class="space-y-4">
+            <div class="p-4 rounded-2xl bg-accent text-white text-center space-y-0.5">
+              <div class="font-extrabold text-base">${esc(db.config.nome)}</div>
+              <div class="text-[11px] text-white/80">${esc(db.config.slogan)}</div>
+              <div class="text-[11px] font-bold text-yellow-300 pt-1">RECIBO Nº ${esc(r.numero)} • ${formatarDataHoraBR(r.dataHora)}</div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+              <div><strong>Colaborador:</strong> ${esc(r.colaboradorNome)}</div>
+              <div><strong>Referência:</strong> ${esc(r.periodoLabel || '-')}</div>
+            </div>
+
+            ${(r.itensColeta && r.itensColeta.length > 0) ? `
+              <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                <table class="w-full text-[11px] text-left">
+                  <thead class="bg-slate-100 text-slate-600 uppercase">
+                    <tr><th class="px-2.5 py-2">Data</th><th class="px-2.5 py-2">Material</th><th class="px-2.5 py-2 text-right">Peso</th><th class="px-2.5 py-2 text-right">Valor</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${r.itensColeta.map(it => `
+                      <tr>
+                        <td class="px-2.5 py-1.5">${formatarDataBR(it.data)}</td>
+                        <td class="px-2.5 py-1.5 font-semibold text-slate-800">${esc(it.materialNome)}</td>
+                        <td class="px-2.5 py-1.5 text-right">${formatarKg(it.pesoKg)}</td>
+                        <td class="px-2.5 py-1.5 text-right font-bold">${formatarMoeda(it.valorTotal)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
+
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-1">
+              <div class="flex justify-between"><span>Total Coletas:</span><strong>${formatarMoeda(r.valorColetas)}</strong></div>
+              <div class="flex justify-between"><span>Rateio Separação (${r.horasInclusas || 0}h):</span><strong>${formatarMoeda(r.valorRateio)}</strong></div>
+              <div class="flex justify-between text-amber-800"><span>Desconto Mensalidade:</span><strong>-${formatarMoeda(r.descontoMensalidade)}</strong></div>
+              <div class="pt-2 border-t border-emerald-200 flex justify-between text-base font-extrabold text-secondary">
+                <span>VALOR LÍQUIDO:</span><span>${formatarMoeda(r.valorLiquido)}</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl border border-slate-200 bg-white text-center">
+              <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Assinatura Digital do Colaborador</div>
+              ${r.assinaturaDataUrl
+                ? `<img src="${r.assinaturaDataUrl}" alt="Assinatura do recibo" class="max-h-28 mx-auto object-contain" />`
+                : `<div class="text-xs text-slate-400 py-4">Sem assinatura digital registrada</div>`}
+            </div>
+          </div>
+        `,
+        `
+          <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-accent text-white text-xs font-extrabold">
+            <i data-lucide="printer" class="w-4 h-4"></i> Imprimir
+          </button>
+          <button onclick="compartilharReciboWhatsApp('${r.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
+            <i data-lucide="message-circle" class="w-4 h-4"></i> Enviar no WhatsApp
+          </button>
+        `
+      );
+    }
+
+    function compartilharReciboWhatsApp(reciboId) {
+      const r = db.recibos.find(x => String(x.id) === String(reciboId));
+      if (!r) return;
+      const col = getColab(r.colaboradorId);
+      let tel = (col?.telefone || '').replace(/\D/g, '');
+      if (tel.length === 10 || tel.length === 11) tel = '55' + tel;
+      const linhas = [
+        `*${db.config.nome} — Recibo ${r.numero}*`,
+        `Colaborador: *${r.colaboradorNome}*`,
+        `Data: ${formatarDataHoraBR(r.dataHora)}`,
+        `--------------------------------`,
+        `• Coletas Individuais: ${formatarMoeda(r.valorColetas)}`,
+        `• Triagem (${r.horasInclusas || 0}h): ${formatarMoeda(r.valorRateio)}`,
+        `• Desc. Mensalidade: ${r.descontoMensalidade > 0 ? '-' + formatarMoeda(r.descontoMensalidade) : 'R$ 0,00'}`,
+        `--------------------------------`,
+        `*VALOR LÍQUIDO PAGO: ${formatarMoeda(r.valorLiquido)}*`,
+        `_${db.config.slogan}_`
+      ];
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(linhas.join('\n'))}`, '_blank', 'noopener');
+    }
+
+    /* =========================================================================
+       8. UTILITÁRIOS (STATUS NUVEM + EXPORTAR BACKUP JSON)
+       ========================================================================= */
+    function abrirModalUtilitarios() {
+      abrirModal(
+        'Sincronia na Nuvem (Supabase)',
+        `
+          <div class="space-y-3">
+            <div class="p-3 rounded-2xl ${ui.conectado ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800'} text-xs font-bold">
+              ${ui.conectado
+                ? '🟢 Conectado ao Supabase Realtime! Todas as pesagens, horas, EPIs e recibos sincronizam automaticamente com o Sistema PC, App Fácil e Site.'
+                : `🔴 Erro de conexão: ${esc(ui.erroConexao)}`}
+            </div>
+            <button onclick="fecharModal();carregarDados(true);" class="w-full py-3 rounded-2xl bg-primary text-white text-xs font-extrabold flex items-center justify-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> Forçar Atualização da Nuvem
+            </button>
+            <button onclick="exportarBackupJSON()" class="w-full py-3 rounded-2xl bg-accent text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i> Exportar Cópia JSON
+            </button>
+          </div>
+        `,
+        `<button onclick="fecharModal()" class="px-4 py-2 rounded-xl bg-slate-200/80 text-slate-700 text-xs font-bold">Fechar</button>`
+      );
+    }
+
+    function exportarBackupJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `recicla_villa_lider_nuvem_${hojeISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        mostrarToast('Cópia JSON exportada!', 'success');
+      } catch (err) {
+        mostrarToast('Erro ao exportar JSON.', 'danger');
+      }
+    }
+
+    /* =========================================================================
+       9. MOTOR DE CANVAS DE ASSINATURA DIGITAL (TOUCH + MOUSE SEM SCROLL)
+       ========================================================================= */
+    function inicializarCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 320;
+      canvas.height = rect.height || 144;
+
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0f172a';
+
+      let desenhando = false;
+      function pos(ev) {
+        const r = canvas.getBoundingClientRect();
+        const pt = ev.touches ? ev.touches[0] : ev;
+        return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+      }
+      function start(ev) {
+        ev.preventDefault();
+        desenhando = true;
+        ui.sigDirty[canvasId] = true;
+        const p = pos(ev);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      }
+      function move(ev) {
+        if (!desenhando) return;
+        ev.preventDefault();
+        const p = pos(ev);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+      function stop() { desenhando = false; }
+
+      if (activeCanvasStopFn) window.removeEventListener('mouseup', activeCanvasStopFn);
+      activeCanvasStopFn = stop;
+
+      canvas.onmousedown = start;
+      canvas.onmousemove = move;
+      window.addEventListener('mouseup', stop);
+
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', stop);
+    }
+
+    function limparCanvas(canvasId) {
+      const c = document.getElementById(canvasId);
+      if (!c) return;
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      ui.sigDirty[canvasId] = false;
+    }
+
+    /* =========================================================================
+       10. INICIALIZAÇÃO DO APP NA NUVEM
+       ========================================================================= */
+    async function iniciarAppLider() {
+      aplicarTema();
+      if (window.lucide) lucide.createIcons();
+      await carregarDados(false);
+      iniciarRealtimeSupabase();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', iniciarAppLider);
+    } else {
+      iniciarAppLider();
+    }
+  </script>
+</body>
+</html>
